@@ -55,4 +55,4 @@ PROVIDER=openai ./run_all.sh      # real LLM; put OPENAI_API_KEY and OPENAI_MODE
 ## Paper (`paper/`)
 - `main.tex` (IEEEtran, compile on Overleaf: upload the whole `paper/` folder), `references.bib`.
 - Every table and the numbers in `generated/numbers.tex` come from `outputs/` via `python3 paper/build_assets.py` (also the last step of `run_all.sh`). Numbers typed in the prose carry a `% SRC` comment naming their source file.
-- Red `[TODO: ...]` marks what is still missing: author names, clinician results (RQ6), two unverified references (Göttisheim 2025, Van 2026), the fixed-machine rerun.
+- Red `[TODO: ...]` marks what is still missing: author names, clinician results (RQ6), who reviewed the knowledge graph, the fixed-machine rerun. All references are verified against their DOI or arXiv record.
