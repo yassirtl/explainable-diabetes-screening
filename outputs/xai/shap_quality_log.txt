@@ -1,0 +1,173 @@
+S1 retraining stability ...
+  refit seed 0: top-5 Jaccard 0.955, top-1 0.957
+  refit seed 1: top-5 Jaccard 0.957, top-1 0.929
+  refit seed 2: top-5 Jaccard 0.956, top-1 0.951
+  refit seed 3: top-5 Jaccard 0.959, top-1 0.870
+  refit seed 4: top-5 Jaccard 0.951, top-1 0.947
+  refit bootstrap 0: top-5 Jaccard 0.921, top-1 0.902
+  refit bootstrap 1: top-5 Jaccard 0.926, top-1 0.914
+  refit bootstrap 2: top-5 Jaccard 0.926, top-1 0.881
+  refit bootstrap 3: top-5 Jaccard 0.929, top-1 0.912
+  refit bootstrap 4: top-5 Jaccard 0.915, top-1 0.866
+S2 input-perturbation stability ...
+Deletion test ...
+{
+  "n_patients": 2000,
+  "background_rows": 50,
+  "top_k": 5,
+  "n_trees": 178,
+  "threshold": 0.1349685937,
+  "S0_determinism_max_abs_diff": 0.0,
+  "S1_retrain": {
+    "bootstrap": {
+      "top5_jaccard": 0.9233904761904761,
+      "top5_identical_set": 0.7716,
+      "top1_agreement": 0.8951,
+      "spearman_all_features": 0.9241979220779222,
+      "top5_sign_agreement": 0.9999,
+      "global_rank_spearman": 0.991168831168831,
+      "global_top5_identical": 1.0
+    },
+    "seed": {
+      "top5_jaccard": 0.9552999999999999,
+      "top5_identical_set": 0.8664000000000002,
+      "top1_agreement": 0.9307000000000001,
+      "spearman_all_features": 0.9658475324675324,
+      "top5_sign_agreement": 1.0,
+      "global_rank_spearman": 0.9974025974025974,
+      "global_top5_identical": 1.0
+    }
+  },
+  "S2_perturb": {
+    "n_neighbours": 22794,
+    "top5_jaccard": {
+      "mean": 0.9411561939858859,
+      "ci95": [
+        0.9394943474853966,
+        0.9428180404863752
+      ]
+    },
+    "top5_identical_set": 0.8246907080810739,
+    "top1_same": 0.8800122839343687,
+    "spearman_all_features": 0.9752511198549632,
+    "top5_sign_agreement": 0.9875581293322805,
+    "mean_abs_prob_change": 0.014765340834856033,
+    "decision_flip_rate": 0.03768535579538475,
+    "by_feature": {
+      "Age": {
+        "top5_jaccard": 0.8992,
+        "top1_same": 0.9011,
+        "abs_prob_change": 0.013299999758601189
+      },
+      "BMI": {
+        "top5_jaccard": 0.943,
+        "top1_same": 0.922,
+        "abs_prob_change": 0.008700000122189522
+      },
+      "Education": {
+        "top5_jaccard": 0.9694,
+        "top1_same": 0.9822,
+        "abs_prob_change": 0.0066999997943639755
+      },
+      "GenHlth": {
+        "top5_jaccard": 0.9087,
+        "top1_same": 0.4805,
+        "abs_prob_change": 0.052000001072883606
+      },
+      "Income": {
+        "top5_jaccard": 0.9252,
+        "top1_same": 0.9812,
+        "abs_prob_change": 0.007400000002235174
+      },
+      "MentHlth": {
+        "top5_jaccard": 0.9811,
+        "top1_same": 0.979,
+        "abs_prob_change": 0.006000000052154064
+      },
+      "PhysHlth": {
+        "top5_jaccard": 0.9916,
+        "top1_same": 0.9938,
+        "abs_prob_change": 0.002099999925121665
+      }
+    }
+  },
+  "deletion": {
+    "n_patients": 2000,
+    "n_used_in_auc": 1796,
+    "D1_auc_mean": {
+      "shap_signed": -0.49471762776374817,
+      "shap_abs": 0.14314395189285278,
+      "global": 0.17585241794586182,
+      "random": 0.5004359483718872
+    },
+    "D1_auc_ci95": {
+      "shap_signed": [
+        -0.5321548077357187,
+        -0.45728046925646837
+      ],
+      "shap_abs": [
+        0.13205059626275126,
+        0.154237284047863
+      ],
+      "global": [
+        0.16738542876380516,
+        0.1843194310070604
+      ],
+      "random": [
+        0.4917966612241718,
+        0.5090752760692111
+      ]
+    },
+    "D1_shap_signed_better_than_random_share": 1.0,
+    "D1_wilcoxon_shap_signed_vs_random_p": 0.0,
+    "D2_top5_fidelity_pearson_r": 0.9937763810157776,
+    "D2_top5_fidelity_median_abs_err_logodds": 0.6296718716621399,
+    "D2_abs_logodds_drop_top5_mean": {
+      "shap_signed": 1.81020188331604,
+      "shap_abs": 1.2288219928741455,
+      "global": 1.1565122604370117,
+      "random": 0.46098437905311584
+    },
+    "D2_abs_logodds_drop_top5_ci95": {
+      "shap_signed": [
+        1.7840624182981895,
+        1.8363412094550684
+      ],
+      "shap_abs": [
+        1.1923634866773187,
+        1.2652806678117217
+      ],
+      "global": [
+        1.121956391157377,
+        1.1910681053979513
+      ],
+      "random": [
+        0.4501274864973951,
+        0.4718413211067688
+      ]
+    },
+    "D2_wilcoxon_shap_abs_vs_global_p": 3.10129368399478e-23,
+    "D2_wilcoxon_shap_abs_vs_random_p": 0.0,
+    "D3_decision_flip_after_k": {
+      "k=1": {
+        "shap_signed": 0.13,
+        "shap_abs": 0.181,
+        "global": 0.101,
+        "random": 0.0283
+      },
+      "k=3": {
+        "shap_signed": 0.3835,
+        "shap_abs": 0.251,
+        "global": 0.2185,
+        "random": 0.06509999999999999
+      },
+      "k=5": {
+        "shap_signed": 0.5935,
+        "shap_abs": 0.336,
+        "global": 0.281,
+        "random": 0.09570000000000001
+      }
+    }
+  },
+  "runtime_s": 58.246806306997314
+}

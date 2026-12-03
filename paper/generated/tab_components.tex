@@ -1,0 +1,19 @@
+\begin{tabular}{lrrrr}
+\toprule
+Operation & $n$ & Wall time (ms), mean [95\% CI] & CPU/wall & Peak $\Delta$RSS (MB) \\
+\midrule
+Train XGBoost (178 trees) & 30 & 1638.70 [1567.25, 1710.15] & 4.6 & 17.3 \\
+Train logistic regression & 30 & 327.40 [320.94, 333.86] & 5.9 & 0.0 \\
+XGBoost predict, 1 patient & 30 & 4.28 [4.08, 4.48] & 3.9 & -- \\
+XGBoost predict, test set & 30 & 59.75 [57.00, 62.50] & 4.0 & 1.3 \\
+LR predict, 1 patient & 30 & 1.70 [1.63, 1.78] & 4.0 & -- \\
+LR predict, test set & 30 & 11.99 [11.71, 12.27] & 5.4 & 0.0 \\
+SHAP explainer build & 30 & 98.40 [82.05, 114.75] & 5.9 & 0.2 \\
+SHAP, 1 patient & 30 & 7.05 [6.90, 7.20] & 7.7 & -- \\
+SHAP, test set & 30 & 14756.71 [14193.37, 15320.06] & 6.1 & 2.7 \\
+KG build & 30 & 0.70 [0.66, 0.74] & 1.0 & 0.0 \\
+KG check, 1 patient (5 factors) & 30 & 1.19 [1.13, 1.24] & 1.0 & -- \\
+KG check, test set & 3 & 2651.27 [2446.06, 2856.48] & 1.0 & 5.6 \\
+KG alignment score, test set & 3 & 31.87 [30.99, 32.75] & 1.0 & 3.3 \\
+\bottomrule
+\end{tabular}

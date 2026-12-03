@@ -1,0 +1,12 @@
+metric,value
+additivity_max_abs_err_logodds,5.7220458984375e-06
+probability_vs_predictions_csv_max_abs_err,3.620548248428612e-07
+reference_shap_max_abs_diff,1.4250946034355394e-08
+base_value_logodds,-1.8368912935256958
+base_value_vs_reference_abs_diff,6.474304203862857e-09
+base_value_probability,0.13741936881008657
+n_patients,50736
+top_k,5
+mean_share_of_abs_shap_in_top_k,0.7954330444335938
+median_features_for_80pct_of_abs_shap,6.0
+integration_check_passed,True

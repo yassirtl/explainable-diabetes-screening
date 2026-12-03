@@ -1,0 +1,73 @@
+{
+  "E1_timer_floor": {
+    "median_s": 1.7500133253633976e-07,
+    "p99_s": 2.0701554603874683e-07,
+    "perf_counter_resolution_s": 1e-09
+  },
+  "E2_memory_sampler": {
+    "xgb_predict_one": {
+      "with_sampler_mean_s": 0.004685454765179505,
+      "without_sampler_mean_s": 0.004527399335832645,
+      "diff_s": 0.00015805542934685998,
+      "diff_ci95_s": [
+        8.16108860256156e-05,
+        0.00023449997266810436
+      ],
+      "diff_pct": 3.4910865515200156,
+      "welch_p": 0.00015817669262918098
+    },
+    "shap_one": {
+      "with_sampler_mean_s": 0.006876244764619817,
+      "without_sampler_mean_s": 0.006704457231292812,
+      "diff_s": 0.00017178753332700546,
+      "diff_ci95_s": [
+        3.9487900252638004e-05,
+        0.0003040871664013729
+      ],
+      "diff_pct": 2.5622884508114,
+      "welch_p": 0.01444313395742019
+    },
+    "xgb_predict_test_batch": {
+      "with_sampler_mean_s": 0.04754895376584803,
+      "without_sampler_mean_s": 0.04752289683286411,
+      "diff_s": 2.6056932983915815e-05,
+      "diff_ci95_s": [
+        -0.0014708752629902597,
+        0.0015229891289580914
+      ],
+      "diff_pct": 0.054830270712572245,
+      "welch_p": 0.9729017828382555
+    }
+  },
+  "E3_warmup": {
+    "predict_one": {
+      "first_call_mean_s": 0.0061278650013264265,
+      "steady_state_mean_s": 0.004655788732537379,
+      "first_over_steady_ratio": 1.3169884122609563,
+      "trials": 5
+    },
+    "shap_one": {
+      "first_call_mean_s": 0.007859464787179605,
+      "steady_state_mean_s": 0.0068511628939692554,
+      "first_over_steady_ratio": 1.1473070310522717,
+      "trials": 5
+    }
+  },
+  "env": {
+    "python": "3.14.0",
+    "platform": "macOS-12.7.4-x86_64-i386-64bit-Mach-O",
+    "processor": "i386",
+    "cpu_count_logical": 8,
+    "cpu_count_physical": 4,
+    "ram_gb": 16.0,
+    "numpy": "2.4.3",
+    "pandas": "3.0.6",
+    "sklearn": "1.9.1",
+    "xgboost": "3.4.1",
+    "shap": "0.54.1",
+    "networkx": "3.7",
+    "openai": "2.41.0",
+    "psutil": "7.2.2",
+    "pairs": 30
+  }
+}

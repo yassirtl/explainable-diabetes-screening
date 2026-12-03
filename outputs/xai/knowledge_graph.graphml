@@ -1,0 +1,342 @@
+<?xml version='1.0' encoding='utf-8'?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+  <key id="d3" for="edge" attr.name="status" attr.type="string" />
+  <key id="d2" for="edge" attr.name="relation" attr.type="string" />
+  <key id="d1" for="node" attr.name="citation" attr.type="string" />
+  <key id="d0" for="node" attr.name="kind" attr.type="string" />
+  <graph edgedefault="directed">
+    <node id="Type 2 diabetes or prediabetes">
+      <data key="d0">Outcome</data>
+    </node>
+    <node id="ADA2026-S2">
+      <data key="d0">Source</data>
+      <data key="d1">ADA Professional Practice Committee. 2. Diagnosis and Classification of Diabetes: Standards of Care in Diabetes-2026. Diabetes Care 2026;49(Suppl 1):S27-S49. doi:10.2337/dc26-S002 (Table 2.5)</data>
+    </node>
+    <node id="ADA2026-S1">
+      <data key="d0">Source</data>
+      <data key="d1">ADA Professional Practice Committee. 1. Improving Care and Promoting Health in Populations: Standards of Care in Diabetes-2026. Diabetes Care 2026;49(Suppl 1):S13-S26. doi:10.2337/dc26-S001</data>
+    </node>
+    <node id="ADA2026-S5">
+      <data key="d0">Source</data>
+      <data key="d1">ADA Professional Practice Committee. 5. Facilitating Positive Health Behaviors and Well-being to Improve Health Outcomes: Standards of Care in Diabetes-2026. Diabetes Care 2026;49(Suppl 1):S89-S131. doi:10.2337/dc26-S005</data>
+    </node>
+    <node id="ADA2026-S10">
+      <data key="d0">Source</data>
+      <data key="d1">ADA Professional Practice Committee. 10. Cardiovascular Disease and Risk Management: Standards of Care in Diabetes-2026. Diabetes Care 2026;49(Suppl 1):S216-S245. doi:10.2337/dc26-S010</data>
+    </node>
+    <node id="Bang2009">
+      <data key="d0">Source</data>
+      <data key="d1">Bang H, et al. Development and validation of a patient self-assessment score for diabetes risk. Ann Intern Med 2009;151(11):775-783. doi:10.7326/0003-4819-151-11-200912010-00005</data>
+    </node>
+    <node id="Aune2015">
+      <data key="d0">Source</data>
+      <data key="d1">Aune D, et al. Physical activity and the risk of type 2 diabetes: a systematic review and dose-response meta-analysis. Eur J Epidemiol 2015;30(7):529-542. doi:10.1007/s10654-015-0056-z</data>
+    </node>
+    <node id="Pan2015">
+      <data key="d0">Source</data>
+      <data key="d1">Pan A, et al. Relation of active, passive, and quitting smoking with incident type 2 diabetes: a systematic review and meta-analysis. Lancet Diabetes Endocrinol 2015;3(12):958-967. doi:10.1016/S2213-8587(15)00316-2</data>
+    </node>
+    <node id="Knott2015">
+      <data key="d0">Source</data>
+      <data key="d1">Knott C, Bell S, Britton A. Alcohol consumption and the risk of type 2 diabetes: a systematic review and dose-response meta-analysis. Diabetes Care 2015;38(9):1804-1812. doi:10.2337/dc15-0710</data>
+    </node>
+    <node id="Li2014">
+      <data key="d0">Source</data>
+      <data key="d1">Li M, et al. Fruit and vegetable intake and risk of type 2 diabetes mellitus: meta-analysis of prospective cohort studies. BMJ Open 2014;4(11):e005497. doi:10.1136/bmjopen-2014-005497</data>
+    </node>
+    <node id="Agardh2011">
+      <data key="d0">Source</data>
+      <data key="d1">Agardh E, et al. Type 2 diabetes incidence and socio-economic position: a systematic review and meta-analysis. Int J Epidemiol 2011;40(3):804-818. doi:10.1093/ije/dyr029</data>
+    </node>
+    <node id="Rotella2013">
+      <data key="d0">Source</data>
+      <data key="d1">Rotella F, Mannucci E. Depression as a risk factor for diabetes: a meta-analysis of longitudinal studies. J Clin Psychiatry 2013;74(1):31-37. doi:10.4088/JCP.12r07922</data>
+    </node>
+    <node id="HighBP">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Hypertension">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="HighChol">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Dyslipidemia">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="BMI">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Overweight or obesity">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="Age">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Older age">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="PhysActivity">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Physical inactivity">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="HeartDiseaseorAttack">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="History of cardiovascular disease">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="Stroke">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Smoker">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Smoking">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="Income">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Low socioeconomic position">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="Education">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="MentHlth">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Depression (proxy)">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="Sex">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Male sex">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="Fruits">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Fruit intake">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="Veggies">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Vegetable intake">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="HvyAlcoholConsump">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Alcohol intake">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="GenHlth">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Self-rated general health">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="PhysHlth">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Poor physical health days">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="DiffWalk">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Mobility limitation">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="AnyHealthcare">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Health-care access">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <node id="NoDocbcCost">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="CholCheck">
+      <data key="d0">Feature</data>
+    </node>
+    <node id="Health-care use">
+      <data key="d0">RiskConcept</data>
+    </node>
+    <edge source="HighBP" target="Hypertension">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Hypertension" target="Type 2 diabetes or prediabetes">
+      <data key="d2">INCREASES_RISK_OF</data>
+      <data key="d3">supported</data>
+    </edge>
+    <edge source="Hypertension" target="ADA2026-S2">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="HighChol" target="Dyslipidemia">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Dyslipidemia" target="Type 2 diabetes or prediabetes">
+      <data key="d2">INCREASES_RISK_OF</data>
+      <data key="d3">supported</data>
+    </edge>
+    <edge source="Dyslipidemia" target="ADA2026-S2">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="BMI" target="Overweight or obesity">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Overweight or obesity" target="Type 2 diabetes or prediabetes">
+      <data key="d2">INCREASES_RISK_OF</data>
+      <data key="d3">supported</data>
+    </edge>
+    <edge source="Overweight or obesity" target="ADA2026-S2">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="Age" target="Older age">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Older age" target="Type 2 diabetes or prediabetes">
+      <data key="d2">INCREASES_RISK_OF</data>
+      <data key="d3">supported</data>
+    </edge>
+    <edge source="Older age" target="ADA2026-S2">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="PhysActivity" target="Physical inactivity">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Physical inactivity" target="Type 2 diabetes or prediabetes">
+      <data key="d2">INCREASES_RISK_OF</data>
+      <data key="d3">supported</data>
+    </edge>
+    <edge source="Physical inactivity" target="ADA2026-S2">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="Physical inactivity" target="Aune2015">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="HeartDiseaseorAttack" target="History of cardiovascular disease">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="History of cardiovascular disease" target="Type 2 diabetes or prediabetes">
+      <data key="d2">INCREASES_RISK_OF</data>
+      <data key="d3">supported</data>
+    </edge>
+    <edge source="History of cardiovascular disease" target="ADA2026-S2">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="History of cardiovascular disease" target="ADA2026-S10">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="Stroke" target="History of cardiovascular disease">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Smoker" target="Smoking">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Smoking" target="Type 2 diabetes or prediabetes">
+      <data key="d2">INCREASES_RISK_OF</data>
+      <data key="d3">supported</data>
+    </edge>
+    <edge source="Smoking" target="ADA2026-S5">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="Smoking" target="Pan2015">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="Income" target="Low socioeconomic position">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Low socioeconomic position" target="Type 2 diabetes or prediabetes">
+      <data key="d2">ASSOCIATED_WITH</data>
+      <data key="d3">literature_only</data>
+    </edge>
+    <edge source="Low socioeconomic position" target="ADA2026-S1">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="Low socioeconomic position" target="Agardh2011">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="Education" target="Low socioeconomic position">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="MentHlth" target="Depression (proxy)">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Depression (proxy)" target="Type 2 diabetes or prediabetes">
+      <data key="d2">ASSOCIATED_WITH</data>
+      <data key="d3">literature_only</data>
+    </edge>
+    <edge source="Depression (proxy)" target="ADA2026-S5">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="Depression (proxy)" target="Rotella2013">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="Sex" target="Male sex">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Male sex" target="Type 2 diabetes or prediabetes">
+      <data key="d2">ASSOCIATED_WITH</data>
+      <data key="d3">literature_only</data>
+    </edge>
+    <edge source="Male sex" target="Bang2009">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="Fruits" target="Fruit intake">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Fruit intake" target="Type 2 diabetes or prediabetes">
+      <data key="d2">ASSOCIATED_WITH</data>
+      <data key="d3">literature_only</data>
+    </edge>
+    <edge source="Fruit intake" target="Li2014">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="Veggies" target="Vegetable intake">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Vegetable intake" target="Type 2 diabetes or prediabetes">
+      <data key="d2">ASSOCIATED_WITH</data>
+      <data key="d3">literature_only</data>
+    </edge>
+    <edge source="Vegetable intake" target="Li2014">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="HvyAlcoholConsump" target="Alcohol intake">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="Alcohol intake" target="Type 2 diabetes or prediabetes">
+      <data key="d2">ASSOCIATED_WITH</data>
+      <data key="d3">literature_only</data>
+    </edge>
+    <edge source="Alcohol intake" target="Knott2015">
+      <data key="d2">SUPPORTED_BY</data>
+    </edge>
+    <edge source="GenHlth" target="Self-rated general health">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="PhysHlth" target="Poor physical health days">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="DiffWalk" target="Mobility limitation">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="AnyHealthcare" target="Health-care access">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="NoDocbcCost" target="Health-care access">
+      <data key="d2">MEASURES</data>
+    </edge>
+    <edge source="CholCheck" target="Health-care use">
+      <data key="d2">MEASURES</data>
+    </edge>
+  </graph>
+</graphml>

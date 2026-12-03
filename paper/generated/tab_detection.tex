@@ -1,0 +1,15 @@
+\begin{tabular}{lcc}
+\toprule
+Metric & XGBoost & Logistic regression \\
+\midrule
+ROC-AUC & 0.835 [0.830, 0.839] & 0.827 [0.822, 0.832] \\
+PR-AUC & 0.444 [0.432, 0.456] & 0.412 [0.401, 0.425] \\
+Recall (sensitivity) & 0.807 [0.798, 0.816] & 0.804 [0.795, 0.813] \\
+Specificity & 0.706 [0.702, 0.711] & 0.696 [0.691, 0.700] \\
+Precision (PPV) & 0.308 [0.302, 0.315] & 0.300 [0.293, 0.306] \\
+F1 & 0.446 [0.438, 0.454] & 0.436 [0.429, 0.444] \\
+Accuracy & 0.720 [0.716, 0.724] & 0.711 [0.707, 0.715] \\
+\midrule
+Threshold (recall $\geq$ 0.80 on train CV) & 0.135 & 0.125 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,27 @@
+{
+  "n_trials": 30,
+  "selection": "max pooled 5-fold OOF ROC-AUC on train",
+  "default_cv_roc_auc": 0.8296050754677811,
+  "default_cv_pr_auc": 0.43265518398997355,
+  "best_config": "trial_27",
+  "best_cv_roc_auc": 0.8301356588497311,
+  "best_cv_pr_auc": 0.4335268088230861,
+  "gain_cv_roc_auc": 0.0005305833819500005,
+  "gain_cv_pr_auc": 0.0008716248331125387,
+  "best_params": {
+    "max_depth": 4,
+    "learning_rate": 0.031942789406006034,
+    "min_child_weight": 7.500092386483864,
+    "subsample": 0.7023860362270411,
+    "colsample_bytree": 0.9680217850244817,
+    "reg_lambda": 0.23920349772183014,
+    "gamma": 0.08982123878465798
+  },
+  "best_n_trees": 550,
+  "best_test_roc_auc_sensitivity": 0.8350887233235478,
+  "best_test_pr_auc_sensitivity": 0.44468510243627507,
+  "cv_roc_auc_range_all_trials": [
+    0.8287593910562748,
+    0.8301356588497311
+  ]
+}

@@ -1,0 +1,31 @@
+additivity_max_abs_err_logodds                0.000006
+probability_vs_predictions_csv_max_abs_err         0.0
+reference_shap_max_abs_diff                        0.0
+base_value_logodds                           -1.836891
+base_value_vs_reference_abs_diff                   0.0
+base_value_probability                        0.137419
+n_patients                                       50736
+top_k                                                5
+mean_share_of_abs_shap_in_top_k               0.795433
+median_features_for_80pct_of_abs_shap              6.0
+integration_check_passed                          True
+
+Global importance (mean |SHAP|):
+             feature  mean_abs_shap  share
+             GenHlth         0.6362 0.2240
+              HighBP         0.4798 0.1689
+                 BMI         0.3848 0.1355
+                 Age         0.3818 0.1344
+            HighChol         0.2759 0.0971
+              Income         0.1284 0.0452
+                 Sex         0.1206 0.0425
+HeartDiseaseorAttack         0.0630 0.0222
+           CholCheck         0.0596 0.0210
+   HvyAlcoholConsump         0.0571 0.0201
+
+Timings (mean wall s):
+                    step  n  wall_s_mean  wall_s_ci95_low  wall_s_ci95_high
+    shap_build_explainer 30     0.098400         0.082049          0.114751
+shap_explain_one_patient 30     0.007052         0.006901          0.007202
+ shap_explain_test_batch 30    14.756713        14.193366         15.320061
+  top_factors_test_batch  5     0.783157         0.674334          0.891980

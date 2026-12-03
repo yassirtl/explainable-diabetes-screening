@@ -1,0 +1,94 @@
+{
+  "n_patients": 50736,
+  "top_k": 5,
+  "factor_status_share": {
+    "supported": 0.7495,
+    "not_in_guidelines": 0.2036,
+    "literature_only": 0.0453,
+    "contradicted": 0.0016
+  },
+  "top1_status_share": {
+    "not_in_guidelines": 0.4923,
+    "supported": 0.4812,
+    "literature_only": 0.0265,
+    "contradicted": 0.0
+  },
+  "patients_with_any_flag": 0.9692131819615263,
+  "mean_flags_per_patient": 1.0260367391989909,
+  "flag_rate_when_model_correct": 0.9760588814709423,
+  "flag_rate_when_model_wrong": 0.9515787989850578,
+  "mean_flags_when_model_correct": 1.0382784283681734,
+  "mean_flags_when_model_wrong": 0.9945023963913167,
+  "graph_nodes": 51,
+  "graph_edges": 52,
+  "alignment": {
+    "definition": "sum|SHAP| of ADA-supported top-k factors / sum|SHAP| of top-k factors",
+    "mean": 0.690818066808473,
+    "ci95": [
+      0.6895895679638492,
+      0.6920465656530969
+    ],
+    "median": 0.7006476952709697,
+    "quartiles": [
+      0.5969478524028451,
+      0.7006476952709697,
+      0.794365819924711
+    ],
+    "share_fully_aligned": 0.01846814884894355,
+    "share_below_0.5": 0.10779328287606434,
+    "evidence_alignment_mean": 0.718303234262457,
+    "contradicted_share_mean": 0.00047857590763753736,
+    "mean_n_supported": 3.747319457584358,
+    "by_outcome": {
+      "FN": {
+        "alignment": 0.6924,
+        "evidence_alignment": 0.7306
+      },
+      "FP": {
+        "alignment": 0.7384,
+        "evidence_alignment": 0.7578
+      },
+      "TN": {
+        "alignment": 0.663,
+        "evidence_alignment": 0.6957
+      },
+      "TP": {
+        "alignment": 0.7338,
+        "evidence_alignment": 0.7491
+      }
+    },
+    "mean_when_correct": 0.674061069606805,
+    "mean_when_wrong": 0.7339837514522961,
+    "mannwhitney_correct_vs_wrong_p": 0.0,
+    "auc_low_alignment_detects_error": 0.3842402207304596,
+    "note": "AUC 0.5 = alignment carries no information about whether the model is wrong."
+  }
+}
+
+Top-k factor verdicts by feature:
+kg_status             contradicted  literature_only  not_in_guidelines  supported  total
+feature                                                                                 
+HighBP                           0                0                  0      50715  50715
+GenHlth                          0                0              48656          0  48656
+HighChol                         0                0                  0      45275  45275
+BMI                             12                0                  0      39249  39261
+Age                              0                0                  0      36666  36666
+Income                           0                0                  0      12786  12786
+Sex                              6             8141                  0          0   8147
+HeartDiseaseorAttack             0                0                  0       4611   4611
+HvyAlcoholConsump                0             2777                  0          0   2777
+CholCheck                        0                0               1873          0   1873
+DiffWalk                         0                0                918          0    918
+Stroke                           0                0                  0        822    822
+MentHlth                       385              335                  0          0    720
+Education                        0              230                  0          0    230
+AnyHealthcare                    0                0                100          0    100
+PhysHlth                         0                0                 99          0     99
+Veggies                          0               16                  0          0     16
+NoDocbcCost                      0                0                  5          0      5
+Smoker                           3                0                  0          0      3
+                   step  n  wall_s_mean  wall_s_ci95_low  wall_s_ci95_high
+               kg_build 30     0.000701         0.000657          0.000744
+   kg_check_one_patient 30     0.001187         0.001132          0.001243
+    kg_check_test_batch  3     2.651269         2.446063          2.856475
+kg_alignment_test_batch  3     0.031872         0.030989          0.032754

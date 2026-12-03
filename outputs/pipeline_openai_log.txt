@@ -1,0 +1,30 @@
+C01: end-to-end 10.951s (mean of 2)
+C02: end-to-end 11.248s (mean of 2)
+C03: end-to-end 12.485s (mean of 2)
+C04: end-to-end 8.706s (mean of 2)
+C05: end-to-end 11.546s (mean of 2)
+C06: end-to-end 7.541s (mean of 2)
+C07: end-to-end 11.605s (mean of 2)
+C08: end-to-end 11.639s (mean of 2)
+C09: end-to-end 10.542s (mean of 2)
+C10: end-to-end 12.719s (mean of 2)
+C11: end-to-end 12.131s (mean of 2)
+C12: end-to-end 12.284s (mean of 2)
+C13: end-to-end 10.821s (mean of 2)
+C14: end-to-end 11.434s (mean of 2)
+C15: end-to-end 9.095s (mean of 2)
+C16: end-to-end 10.767s (mean of 2)
+C17: end-to-end 10.244s (mean of 2)
+C18: end-to-end 14.704s (mean of 2)
+
+Setup (load model, explainer, graph, client): 2.15s
+                      step  n  wall_s_mean  wall_s_ci95_low  wall_s_ci95_high
+                  load_row 36     0.001309         0.001261          0.001358
+                   predict 36     0.005313         0.004837          0.005788
+                      shap 36     0.007508         0.007389          0.007627
+                     top_k 36     0.001227         0.001162          0.001293
+                  kg_check 36     0.001768         0.001631          0.001906
+llm_report_and_claim_check 36    11.118053        10.500253         11.735853
+                end_to_end 36    11.136926        10.518963         11.754890
+
+LLM: pass rate 1.000 (first attempt 1.000), mean attempts 1.00, tokens 857 in / 443 out

@@ -1,0 +1,645 @@
+% Draft paper - INF-2204 Computer systems: experiments, methodologies, performance measurements
+% and evaluation (UiT). Structure follows the course lectures: Abstract, Introduction (funnel, RQs,
+% contributions, main numbers, roadmap), Related work (grouped + comparison table), System analysis
+% and model, Experimental design and setup, Results, Discussion, Conclusion.
+%
+% Tables and the numbers in \newcommand macros are generated from outputs/ by
+%   python3 paper/build_assets.py
+% Re-run it after ./run_all.sh on the fixed timing machine; numbers written directly in the prose
+% are marked with a % SRC comment giving the file they come from - re-check those by hand.
+% Compile with pdflatex + bibtex (e.g. Overleaf, IEEEtran class).
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+\input{generated/numbers.tex}
+
+\begin{document}
+
+\title{Explainable Diabetes Risk Screening from Survey Data:\\
+Measuring Faithfulness, Guideline Alignment, Verified LLM Reports and System Cost}
+
+\author{\IEEEauthorblockN{\TODO{Member 1}, \TODO{Member 2}, \TODO{Member 3}}
+\IEEEauthorblockA{INF-2204, UiT The Arctic University of Norway\\ \TODO{e-mails}}}
+
+\maketitle
+
+% =====================================================================================
+\begin{abstract}
+Machine-learning risk scores for type 2 diabetes can be computed from short self-reported
+questionnaires, but a clinician can only act on a score whose reasons are visible, correct and
+cheap to obtain. We build and measure an end-to-end pipeline that turns a patient's 21 survey
+answers into a clinician-readable report: an XGBoost screening model, SHAP explanations, a check of
+each explanation against a cited knowledge graph of American Diabetes Association (ADA) risk factors,
+and a large language model (LLM) report whose every statement is verified by a deterministic claim
+checker. On the CDC BRFSS 2015 data set (253,680 respondents; fixed stratified 80/20 split), the model
+reaches ROC-AUC 0.835 [0.830, 0.839] and recall 0.807 at a threshold fixed on training data, a small
+but significant gain over logistic regression ($\Delta$AUC~\AUCdiff, paired DeLong $p<10^{-23}$).
+Explanations are stable (top-5 Jaccard 0.92--0.96 under retraining and one-step input changes) and
+faithful: removing the five factors shown to clinicians moves the risk 2.7$\times$ more than removing
+five random features. On average \AlignMean{} of each explanation rests on ADA-recognised factors, yet
+alignment is \emph{higher} for wrong predictions (AUC~\AlignAUC{} as an error detector), so guideline
+agreement signals plausibility, not correctness. With a strict output schema all LLM reports pass the
+claim check at the first attempt, against 0\% with free JSON output. One patient takes
+\EtoE{}~s [\EtoELo, \EtoEHi] end to end, of which the LLM accounts for \LLMShare\%; all other stages
+together take about \NonLLMms~ms. \TODO{one sentence on clinician validation: SCS score, error
+detection, inter-rater agreement.}
+\end{abstract}
+
+% =====================================================================================
+\section{Introduction}
+
+About one in seven adults in our data reports diabetes or prediabetes, and many cases are found late
+because screening requires a blood test. Questionnaire-based risk scores~\cite{bang2009} let a
+clinician decide who should be tested, and machine-learning (ML) models trained on large surveys such
+as the CDC Behavioral Risk Factor Surveillance System (BRFSS)~\cite{xie2019brfss,uci2017cdc} can rank
+risk more accurately than hand-made scores. Their use in practice, however, depends on whether the
+clinician can see \emph{why} a patient was flagged.
+
+Post-hoc explainers such as SHAP~\cite{lundberg2017shap,lundberg2020trees} attribute a prediction to
+input features, and LLMs can turn these attributions into readable text. Both steps can fail
+silently: an attribution can be unstable or unfaithful to the model, it can rely on factors that no
+guideline recognises, and an LLM can state reasons, directions or numbers that are not in its
+input~\cite{ji2023hallucination}. Clinician studies show that explanations alone do not protect
+clinicians from wrong models~\cite{jabbour2023jama}. Finally, each added layer costs time, CPU,
+memory and, for hosted LLMs, tokens and network round-trips, which is rarely measured.
+
+\textbf{Gap.} Prior systems combine some of these parts: a diabetes knowledge graph with physician
+evaluation but no LLM~\cite{hendawi2023xai4diabetes}; an LLM interface with health professionals but
+no knowledge-graph check~\cite{samimi2025visual}; SHAP, knowledge graphs and LLMs without clinician
+validation~\cite{bayer2026kgllm,chandrasekaran2026neuron}. We found no study that (i) uses the
+knowledge graph to \emph{check} the reasons given by SHAP rather than to describe features,
+(ii) verifies every LLM statement automatically, (iii) evaluates the whole chain with clinicians, and
+(iv) reports the system cost of every step with repeated measurements.
+
+\textbf{Research questions.}
+\begin{itemize}
+\item[RQ1] Can a model trained on 21 self-reported answers screen for diabetes/prediabetes at
+recall $\geq 0.80$, and does XGBoost outperform an interpretable logistic-regression baseline?
+\item[RQ2] Are the SHAP explanations of this model stable and faithful?
+\item[RQ3] How well do the explanations agree with clinical guidelines, and does agreement indicate
+whether a prediction is correct?
+\item[RQ4] Can an LLM turn verified explanations into reports without unsupported claims, and at
+what cost?
+\item[RQ5] What does each stage cost in latency, CPU and memory, and where is the bottleneck?
+\item[RQ6] Do clinicians judge the predictions and explanations valid and useful, do they detect
+model errors, and do they agree with each other?
+\end{itemize}
+
+\textbf{Contributions.}
+(1) An open, scripted pipeline (detection $\rightarrow$ SHAP $\rightarrow$ knowledge-graph check
+$\rightarrow$ verified LLM report $\rightarrow$ clinician form) with every number in this paper
+regenerated by one command.
+(2) A quality evaluation of the explanations: retraining and input-perturbation stability, and a
+deletion test with four removal orders.
+(3) A per-patient guideline-alignment score and the finding that it does not detect model errors.
+(4) A deterministic claim checker, validated by error injection, and an ablation showing that a
+strict output schema raises the first-attempt pass rate from 0 to 1 and halves LLM latency.
+(5) A per-stage cost model measured with 30+ repetitions, an estimate of the instrumentation
+overhead, and the warm-up effect.
+(6) A clinician study with 18 cases including three model errors. \TODO{results}
+
+\textbf{Scope.} We screen; we do not diagnose. The model sees only survey answers, no laboratory
+values. Explanations describe the model, not causes of disease. We use one hosted LLM and one
+machine; Section~\ref{sec:threats} discusses what this limits.
+
+\textbf{Main results.} (i) XGBoost reaches ROC-AUC 0.835 and recall 0.807 on 50,736 test
+patients, 0.008 AUC above logistic regression ($p<10^{-23}$), and the result holds over 11 retrained
+models (AUC 0.833--0.835). (ii) Explanations keep on average more than four of their five factors
+under retraining and one-step input changes (top-5 Jaccard 0.92--0.96), and removing the shown
+factors moves the risk 2.7$\times$ more than removing random ones. (iii) \AlignMean{} of an
+explanation rests on ADA risk factors on average, but alignment is higher for wrong predictions
+(error-detection AUC \AlignAUC). (iv) With a strict output schema 18/18 LLM reports pass the claim
+check at the first attempt, against 0/18 with free JSON. (v) One patient takes \EtoE~s, \LLMShare\%
+of it in the LLM; everything else takes \NonLLMms~ms. Sections~\ref{sec:res-detect}--\ref{sec:res-clin}
+give the details. \textbf{Roadmap.} Section~\ref{sec:related} positions the work,
+Section~\ref{sec:system} models the system, Section~\ref{sec:design} gives the experimental design,
+Section~\ref{sec:results} the results, Section~\ref{sec:discussion} the discussion and threats to
+validity, and Section~\ref{sec:conclusion} concludes.
+
+% =====================================================================================
+\section{Related Work}\label{sec:related}
+
+\textbf{Diabetes risk from survey data.} Questionnaire scores such as Bang et al.~\cite{bang2009}
+use a handful of self-reported factors and are the basis of the ADA risk test~\cite{ada2026s2}.
+Xie et al.~\cite{xie2019brfss} trained several ML models on BRFSS 2014 and found tree ensembles and
+neural networks competitive, but reported results on resampled data without explanations. We use
+the larger BRFSS 2015 release, keep the original class balance in the test set, and choose the
+threshold on training data only.
+
+\textbf{Explanation methods and their evaluation.} SHAP~\cite{lundberg2017shap} and its exact tree
+variant~\cite{lundberg2020trees} are the most used local explainers for tabular models. Their
+values depend on how ``removing'' a feature is defined~\cite{janzing2020feature}, and explanations
+can be unstable under small input changes~\cite{alvarezmelis2018robustness}. Deletion
+tests~\cite{samek2017evaluating,petsiuk2018rise} measure faithfulness by removing features in the
+explainer's order and tracking the output. We apply both kinds of test to our model and report them
+next to the explanations shown to clinicians.
+
+\textbf{Knowledge graphs for explainable AI.} XAI4Diabetes~\cite{hendawi2023xai4diabetes} links data sets,
+models and ontology concepts (e.g.\ SNOMED~CT) in a knowledge graph and was rated by 10
+physicians in a survey; it does not use an LLM, and the graph describes features rather
+than testing the direction of each model reason against cited evidence, as we do.
+
+\textbf{LLM-generated explanations.} LLMs can turn SHAP output into text, but may produce plausible,
+unsupported statements~\cite{ji2023hallucination}. Samimi et al.~\cite{samimi2025visual} combine a
+diabetes risk model, evidence retrieval and a conversational interface evaluated with 30 health
+professionals (mostly nurses), without a knowledge-graph check. NEURON~\cite{chandrasekaran2026neuron} predicts
+in-hospital mortality in acute heart failure (MIMIC-IV): SNOMED~CT ``is-a'' graph embeddings and
+ontology counts are added to the model's features, and a retrieval-grounded local LLM writes a
+narrative from SHAP drivers, the ontology, clinical notes and a curated table of feature thresholds
+and risk directions. Its narratives are scored over 30 runs, including a \emph{clinical
+plausibility} score that compares narrative claims with those thresholds and directions (0.683);
+the human-aligned scores come from a second LLM acting as judge, and a study with clinicians is
+left to future work. The authors report that the LLM still hallucinated despite strict prompts.
+Unlike our checker, NEURON scores the narrative after the fact rather than rejecting a report that
+contradicts its inputs, its knowledge base is not used to test the direction of SHAP reasons, and it
+reports no latency or resource cost. Its SHAP top-$k$ Jaccard under input noise is
+0.748~\cite{chandrasekaran2026neuron}; ours is 0.94 under one-step changes, on a different model,
+data set and perturbation, so the two indicate the same order of stability but are not directly
+comparable. Bayer et al.~\cite{bayer2026kgllm} store model results and Shapley-value
+explanations in a knowledge graph from which an LLM retrieves facts to answer questions; it is
+evaluated in manufacturing with question-answering metrics, not with domain experts rating cases.
+Our claim checker is deterministic, so a report
+either matches the SHAP values and graph verdicts or is rejected.
+
+\textbf{Clinician evaluation.} Jabbour et al.~\cite{jabbour2023jama} showed in a randomized study
+with 457 clinicians that explanations did not protect against systematically biased models. This
+motivates including cases where our model is wrong. We measure perceived explanation quality with the
+System Causability Scale (SCS)~\cite{holzinger2020scs}.
+
+\textbf{Measurement methodology.} We follow standard practice for performance experiments: repeated
+runs, discarded warm-up, confidence intervals, logged environment~\cite{jain1991art,hoefler2015benchmarking},
+and awareness that set-up details can bias timings~\cite{mytkowicz2009wrongdata}.
+
+Table~\ref{tab:related} summarises the comparison. \emph{Selection.} We started from a list of
+candidate papers in our project plan and extended it with web and arXiv searches on combinations of
+``SHAP'', ``knowledge graph'', ``LLM'', ``explainable'' and ``diabetes''. Every reference was
+checked against its DOI or arXiv record; two candidates that could not be found were dropped. We
+keep the closest work only; the remaining citations are for the methods we use.
+
+\begin{table}[t]
+\centering\caption{Closest work. \checkmark = present, -- = absent.}\label{tab:related}
+\setlength{\tabcolsep}{3pt}\footnotesize
+\begin{tabular}{lccccccc}
+\toprule
+Work & XAI & KG & \shortstack{KG checks\\XAI} & LLM & \shortstack{Verified\\LLM} & \shortstack{Clini-\\cians} & \shortstack{System\\cost} \\ \midrule
+XAI4Diabetes~\cite{hendawi2023xai4diabetes} & \checkmark & \checkmark & -- & -- & -- & \checkmark & -- \\
+Samimi et al.~\cite{samimi2025visual} & \checkmark & -- & -- & \checkmark & -- & \checkmark & -- \\
+NEURON~\cite{chandrasekaran2026neuron} & \checkmark & \checkmark$^a$ & -- & \checkmark & $\sim^b$ & --$^c$ & -- \\
+Bayer et al.$^\ast$~\cite{bayer2026kgllm} & \checkmark & \checkmark & -- & \checkmark & -- & -- & -- \\
+\textbf{This work} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\scriptsize $^a$SNOMED~CT graph used for model features and LLM retrieval. $^b$narratives scored
+for plausibility against curated thresholds, not rejected. $^c$LLM-as-a-judge; clinicians planned.
+$^\ast$preprint, not peer reviewed. System cost: none of the full texts reports latency or
+resource measurements.}
+\end{table}
+
+% =====================================================================================
+\section{System Analysis and Model}\label{sec:system}
+
+\textbf{Scope and goal.} The system under test (SUT) takes one patient's survey record and returns a
+risk estimate, a screening decision and a verified report for a clinician. Its boundary includes the
+model, explainer, knowledge graph, LLM call and claim checker; it excludes data collection, the
+clinician's decision and the electronic health record. The hosted LLM is a third-party component
+inside the boundary, because its latency is part of what the clinician waits for.
+
+\textbf{Actors.} The clinician (end user, interactive, one patient at a time); the record source
+(BRFSS test rows stand in for it); the LLM provider (external API, rate-limited, non-deterministic);
+guideline sources (ADA Standards of Care 2026 and meta-analyses, encoded offline in the graph);
+failure agents (network errors, API timeouts, LLM outputs that fail the check).
+
+\textbf{Inputs and outputs.} Input: 21 answers, 14 of them yes/no (e.g.\ high blood pressure, high
+cholesterol, smoking, physical activity, health-care coverage, sex) and 7 on a scale (BMI, general
+health 1--5, days of poor physical and of poor mental health 0--30, age group 1--13, education 1--6,
+income 1--8). Output: probability, flag (probability $\geq$ threshold), top-5 factors with direction
+and guideline verdict, alignment score, and a JSON report (summary, one claim per factor, caveat).
+
+\textbf{Data flow.} Figure~\ref{fig:dataflow} shows the per-patient path. Stages S1--S5 run
+locally; S6 is one HTTPS request to the LLM provider, repeated once if the claim check fails.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=3mm and 4mm, font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=7mm, fill=white},
+  ext/.style={box, dashed},
+  ar/.style={-{Stealth[length=1.6mm]}}]
+\node[box] (rec) {Patient\\record (21)};
+\node[box, right=of rec] (pred) {S1--S2\\XGBoost\\$p$, flag};
+\node[box, right=of pred] (shap) {S3\\TreeSHAP\\top-5};
+\node[box, right=of shap] (kg) {S4--S5\\KG check\\+ alignment};
+\node[ext, below=6mm of kg] (llm) {S6 LLM API\\(JSON schema)};
+\node[box, left=of llm] (cc) {Claim\\checker};
+\node[box, left=of cc] (rep) {Verified\\report};
+\node[ext, above=4mm of kg] (ada) {ADA 2026 +\\meta-analyses};
+\draw[ar] (rec) -- (pred); \draw[ar] (pred) -- (shap); \draw[ar] (shap) -- (kg);
+\draw[ar] (ada) -- (kg); \draw[ar] (kg) -- (llm); \draw[ar] (llm) -- (cc);
+\draw[ar] (cc) -- node[above]{pass} (rep);
+\draw[ar] (cc.south) -- ++(0,-3mm) -| node[pos=0.25,below]{fail: retry once} (llm.south);
+\draw[ar, dotted] (kg.south west) -- (cc.north east);
+\end{tikzpicture}
+\caption{Per-patient data flow. Solid boxes run locally; dashed boxes are external (LLM API) or
+built offline (guideline knowledge). The claim checker receives the SHAP values and graph verdicts
+(dotted) to verify each LLM statement.}\label{fig:dataflow}
+\end{figure}
+
+\textbf{Knowledge graph.} Each feature \emph{measures} a risk concept, which \emph{increases the risk
+of} or is \emph{associated with} the outcome and is \emph{supported by} cited sources (51 nodes, 52
+edges). 9 features are guideline risk factors (e.g.\ high blood pressure, BMI, age, physical
+inactivity, cardiovascular disease), 6 have meta-analytic evidence only (e.g.\ alcohol, diet,
+depression), and 6 are not guideline factors (e.g.\ self-rated general health, difficulty walking,
+health-care access). For supported concepts the graph stores value ranges where the evidence expects
+higher or lower risk. A SHAP factor is \emph{supported}, \emph{literature only}, \emph{not in
+guidelines}, or \emph{contradicted} (its SHAP sign opposes the expected direction for the patient's
+value). The alignment score of a patient is the share of the top-5 $|$SHAP$|$ mass carried by
+supported factors.
+
+\textbf{Claim checker.} Without any LLM it verifies that each claim (i) names a top-5 feature,
+(ii) has the direction of that feature's SHAP sign, (iii) carries the graph's verdict, that
+(iv) every percentage in the text is the patient's probability or the threshold, that (v) every
+top-5 factor is covered and (vi) no diagnosis is stated.
+
+\textbf{Resource mapping.} Table~\ref{tab:deploy} maps each component to its deployment unit and
+the resources it uses or shares. All local stages run in one Python process on one machine
+(Table~\ref{tab:setup}); XGBoost and SHAP share one native thread pool. The LLM runs on the
+provider's servers, reached over the public internet; we treat it as a black box with observable
+latency and token counts. The single points of failure are the network link and the provider; the
+template provider is the fallback.
+
+\begin{table}[t]
+\centering\caption{Deployment and resource mapping.}\label{tab:deploy}
+\footnotesize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{p{2.2cm}p{2.3cm}p{3.4cm}}
+\toprule
+Component & Deployment unit & Resources (shared with) \\ \midrule
+S1--S3 model, SHAP & Python process, local & CPU thread pool (each other), RAM \\
+S4--S5 KG, alignment & same process & 1 core, RAM (graph built once) \\
+Claim checker & same process & 1 core \\
+S6 LLM & provider data centre & network link, API rate limit, tokens \\
+Clinician form & Google Forms & none during a pipeline run \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Capacity model.} With one sequential worker, W1 is bounded by the LLM: about
+$1/\EtoE \approx 0.09$ patients per second, or about 320 per hour, before any provider rate
+limit; the local stages alone would allow about 50 per second. In W2, S1--S5 cost about 0.35~ms per
+patient once batched, so the full test set is scored, explained and checked in about 17.5~s. These are upper
+bounds derived from the measurements in Section~\ref{sec:results}; we do not test concurrency.
+
+\textbf{Workloads.} W1 \emph{interactive}: one patient per request, the clinician waits (latency
+matters). W2 \emph{batch screening}: the full test set (50,736 patients) through S1--S5 (throughput
+matters; the LLM is only called for patients a clinician opens).
+
+\textbf{Assumptions.} Survey answers are truthful and coded as in the BRFSS codebook; the test split
+represents the target population; one user, no concurrent requests; network latency is part of the
+LLM stage; the hosted model version is stable during a run (we log its name and date); the
+knowledge graph's verdicts are correct (reviewed by \TODO{who}).
+
+% =====================================================================================
+\section{Experimental Design and Setup}\label{sec:design}
+
+\subsection{Hypotheses}
+\begin{itemize}
+\item[H1] (RQ1) XGBoost has a higher ROC-AUC than logistic regression on the same test patients.
+\item[H2] (RQ1) A threshold chosen for recall $\geq$ 0.80 on training out-of-fold predictions keeps
+recall $\geq$ 0.80 on the test set.
+\item[H3] (RQ2) Explanations are stable: mean top-5 Jaccard $\geq$ 0.8 under retraining and
+one-step input changes (0.8 = at most one of five factors differs on average).
+\item[H4] (RQ2) Explanations are faithful: SHAP-ordered deletion has a lower deletion AUC than random
+order, and removing the shown top-5 changes the prediction more than removing the global top-5.
+\item[H5] (RQ3) Guideline alignment is higher for correct than for wrong predictions.
+\item[H6] (RQ4) The claim checker detects every injected error type; a strict output schema raises
+the first-attempt pass rate.
+\item[H7] (RQ5) The LLM stage accounts for more than 90\% of end-to-end latency.
+\item[H8] (RQ6) \TODO{clinician hypotheses, e.g.\ mean SCS $\geq$ 0.6; agreement with the model lower
+on error cases than on correct cases.}
+\end{itemize}
+
+\subsection{Factors, levels and experiments}
+Table~\ref{tab:factors} lists the experiments. Each varies one or two factors and keeps everything
+else fixed; we did not run a full factorial design, because most factors belong to different stages
+and do not interact by construction.
+
+\begin{table}[t]
+\centering\caption{Experiments, factors and levels.}\label{tab:factors}
+\setlength{\tabcolsep}{2pt}\footnotesize
+\begin{tabular}{p{0.9cm}p{3.2cm}p{3.6cm}}
+\toprule
+Exp. & Factor: levels & Response; repetitions \\ \midrule
+E1 Detect & model: XGBoost, LR; threshold rule: recall 0.6/0.7/0.8/0.9, max-F1
+  & AUCs, recall, precision, F1; 1000 bootstrap resamples \\
+E2 Tune & 30 random hyper-parameter sets & 5-fold CV ROC-AUC (train only) \\
+E3 Stability & retrain: 5 seeds, 5 bootstraps; input: $\pm$1 step on 7 ordinal features
+  & top-5 Jaccard, top-1, Spearman; 2,000 patients \\
+E4 Deletion & order: SHAP signed, SHAP $|\cdot|$, global, random ($\times$5)
+  & deletion AUC, $|\Delta|$ top-5, flips; 2,000 patients, 50 background rows \\
+E5 KG & -- & verdict shares, alignment; all 50,736 test patients \\
+E6 LLM & provider: template, LLM; output: JSON mode (v1), strict schema (v2); injected errors: 6 types
+  & pass rate, attempts, tokens, latency; 18 cases \\
+E7 Cost & stage $\times$ unit (1 patient, test set) & wall, CPU, peak RSS; 30 repeats \\
+E8 End-to-end & provider: template, LLM & per-stage wall/CPU; 18 cases $\times$ 30 (template), $\times$ 2 (LLM) \\
+E9 Overhead & memory sampler on/off; first vs later call & wall; 30 A/B pairs, 5 fresh processes \\
+E10 Clinicians & case: 8 TP, 7 TN, 1 FP, 2 FN (blinded) & agreement, errors found, usefulness, SCS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Data and models}
+We use the CDC Diabetes Health Indicators data set~\cite{uci2017cdc} (BRFSS 2015; 253,680
+respondents, 21 features, label = diabetes or prediabetes, prevalence 13.93\%). A stratified 80/20
+split with seed 42 (202,944 train / 50,736 test) is stored in the data file and never changed; all
+model selection uses the training part only. % SRC model/integration_check.json
+XGBoost~\cite{chen2016xgboost} (hist, depth 6, learning rate 0.05, subsample and column sample 0.8,
+$\lambda$=1) uses 178 trees, the mean of the five early-stopping optima in 5-fold stratified CV.
+The baseline is standardised logistic regression ($C$=1). Class imbalance is handled by the decision
+threshold, not by resampling, so predicted probabilities stay calibrated to the true prevalence; the
+threshold is the lowest score that keeps out-of-fold training recall at 0.80 (0.135 for XGBoost).
+A 30-trial random search raised CV ROC-AUC by only 0.0005 (0.8296 $\rightarrow$ 0.8301), so we kept
+the default configuration. % SRC model/tuning_summary.json
+
+\subsection{Explanations}
+SHAP values are computed exactly with TreeSHAP (path-dependent, log-odds) on the final
+model~\cite{lundberg2020trees}; base value plus the sum of SHAP values reproduces the model's log-odds
+to $6\times10^{-6}$. The five features with largest $|$SHAP$|$ form the explanation; they carry 79.5\%
+of each patient's total $|$SHAP$|$ on average. % SRC xai/xai_metrics.csv
+\emph{Stability} compares the explanation of the main model with that of (a) models retrained with
+another seed, (b) models trained on a bootstrap sample of the training set, and (c) the same model
+on each one-step neighbour of the patient on an ordinal feature (binary answers are not small
+changes). \emph{Deletion} replaces features by values of 50 random training rows and averages the
+log-odds (interventional removal); the remaining share $r_k=(m_k-m_\text{ref})/(m_0-m_\text{ref})$ is
+tracked for $k=0..21$ and its mean is the deletion AUC (lower is more faithful). Patients within
+0.25 log-odds of the background (204 of 2,000) are excluded from the AUC.
+
+\subsection{LLM reports}
+The LLM (OpenAI \texttt{gpt-6.1-terra}, run on 2026-12-02, provider-default temperature, seed 42)
+receives only the probability, threshold, top-5 factors with plain-language values, SHAP directions,
+and graph verdicts and facts. v2 requests a strict JSON schema whose enumerations fix the allowed
+feature names, directions and verdict labels; v1 requested free JSON with an earlier prompt. A failed
+report is regenerated once with the list of errors. A deterministic template provider produces the
+same structure without an LLM and serves as the cost baseline. The checker is tested by injecting six
+error types into valid reports (flipped direction, wrong verdict, invented factor, missing factor,
+invented percentage, stated diagnosis).
+
+\subsection{Measurement protocol}
+Every timed operation runs once as warm-up and then 30 times (unless stated); we record wall time
+(\texttt{perf\_counter}), process CPU time (\texttt{process\_time}), and peak resident memory above the
+pre-call level, sampled every 2~ms by a background thread. End-to-end runs process the 18 study cases in a fixed
+order; each case runs once untimed as warm-up (for the LLM run this is one extra API call per case)
+and is then repeated. Single-patient operations and end-to-end runs are timed without the memory
+sampler (Section~\ref{sec:results}, overhead). The environment (Table~\ref{tab:setup}) is logged
+with every run. \TODO{rerun all timing experiments on the agreed fixed machine with nothing else
+running, power adapter connected; update Table~\ref{tab:setup}.}
+
+\begin{table}[t]
+\centering\caption{Experimental environment (current draft machine).}\label{tab:setup}
+\footnotesize
+\begin{tabular}{ll}
+\toprule
+CPU & Intel Core i7-4770HQ, 2.2 GHz, 4 cores / 8 threads \\
+Memory, OS & 16 GB; macOS 12.7.4 (x86\_64) \\
+Software & Python 3.14.0, XGBoost 3.4.1, SHAP 0.54.1, scikit-learn 1.9.1,\\
+ & NumPy 2.4.3, pandas 3.0.6, SciPy 1.17.1, NetworkX 3.7, openai 2.41.0 \\
+Threads & XGBoost training 4; inference library default \\
+LLM & OpenAI \texttt{gpt-6.1-terra}, accessed 2026-12-02 over home broadband \\
+Seeds & 42 for split, models, sampling, LLM request \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Metrics}
+\emph{Detection}: ROC-AUC and PR-AUC (threshold-free); recall, precision, specificity, F1 at the
+fixed threshold. \emph{Stability}, per patient between a reference and a changed explanation:
+top-5 Jaccard $|A\cap B|/|A\cup B|$ of the two top-5 sets; top-1 agreement; Spearman $\rho$ over the
+21 SHAP values; sign agreement of the shared top-5 factors. \emph{Faithfulness}: deletion AUC (mean
+remaining share $r_k$, lower is better), $|\Delta|$ log-odds after removing five features, decision
+flips after $k$ removals, and fidelity = Pearson $r$ between the summed SHAP values of the removed
+features and the actual change. \emph{Guideline alignment}: share of top-5 $|$SHAP$|$ mass on
+supported factors (Section~\ref{sec:system}). \emph{LLM}: first-attempt and final pass rate of the
+claim check, attempts, coverage of the top-5, claim precision (share of claims that pass), tokens,
+latency. \emph{Cost}: wall time, process CPU time, CPU/wall ratio, peak resident memory above the
+pre-call level. \emph{Clinicians}: agreement with the model, share of explanations reported as
+containing an incorrect statement, usefulness (1--5), SCS score (0--1).
+
+\subsection{Statistical methodology}
+Classification metrics carry 95\% percentile-bootstrap intervals (1000 resamples of test patients).
+ROC-AUCs are compared with the paired DeLong test~\cite{delong1988} (fast
+algorithm~\cite{sun2014fastdelong}). Timing means carry 95\% Student-$t$ intervals over repetitions.
+Paired per-patient comparisons (deletion orders) use the Wilcoxon signed-rank test; alignment of
+correct vs wrong predictions uses the Mann--Whitney $U$ test and ROC-AUC. Instrumentation overhead
+uses Welch's $t$-test on interleaved A/B pairs. Inter-clinician agreement is Fleiss'
+$\kappa$~\cite{fleiss1971} for categorical answers and Krippendorff's $\alpha$~\cite{krippendorff2011}
+(interval) for usefulness, interpreted after Landis and Koch~\cite{landis1977}. Tests are two-sided
+with $\alpha$=0.05; we do not correct for multiple comparisons. $p$-values reported as
+$<10^{-300}$ are below double-precision range.
+
+% =====================================================================================
+\section{Results}\label{sec:results}
+
+\subsection{Detection (RQ1)}\label{sec:res-detect}
+\begin{table}[t]
+\centering\caption{Test-set performance (50,736 patients), 95\% bootstrap CI.}\label{tab:detect}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{generated/tab_detection.tex}
+\end{table}
+Table~\ref{tab:detect} shows both models. XGBoost's ROC-AUC exceeds logistic regression's by
+\AUCdiff{} [\AUCdiffLo, \AUCdiffHi] ($z$=\DeLongZ, $p=3.4\times10^{-24}$), so H1 holds, but the gain
+is small: the 21 answers carry mostly additive signal. The recall-0.80 threshold chosen on training
+data gives a test recall of 0.807 [0.798, 0.816] (H2 holds), at a precision of 0.308: 36.5\% of
+patients are flagged, 3.2 per true case, and a negative result is correct 95.8\% of the time.
+Table~\ref{tab:op} shows the trade-off; raising recall from 0.8 to 0.9 flags half of all patients.
+Accuracy (0.720) is below the 0.861 of always predicting ``no diabetes'', which is why we do not use
+it to compare models. % SRC model/operating_points.csv
+The result does not depend on the training seed: over the main model and the ten models retrained
+for the stability test (5 seeds, 5 bootstrap samples), test ROC-AUC is 0.834 $\pm$ 0.0007 (SD; range
+0.833--0.835) and recall at the fixed threshold 0.805 (range 0.796--0.811).
+% SRC xai/shap_quality.json S1_detection_across_refits, xai/stability_retrain.csv
+
+\begin{table}[t]
+\centering\caption{XGBoost operating points: threshold chosen on training CV, metrics on test.}\label{tab:op}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{generated/tab_operating_points.tex}
+\end{table}
+
+\subsection{Explanation quality (RQ2)}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/shap_summary.png}
+\caption{SHAP values of 5,000 test patients (log-odds). Self-rated general health, high blood pressure,
+BMI and age dominate.}\label{fig:shap}
+\end{figure}
+Globally (Fig.~\ref{fig:shap}), self-rated general health carries 22.4\% of the mean $|$SHAP$|$,
+followed by high blood pressure (16.9\%), BMI (13.5\%), age (13.4\%) and high cholesterol (9.7\%).
+% SRC xai/global_importance.csv
+
+\begin{table}[t]
+\centering\caption{Stability of explanations on 2,000 test patients (means).}\label{tab:stab}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{generated/tab_stability.tex}
+\end{table}
+\textbf{Stability.} Explaining the same patients twice gives identical values. Under retraining and
+one-step input changes the top-5 set changes by less than one factor on average
+(Table~\ref{tab:stab}; Jaccard 0.92--0.96), the global top-5 is identical in all 10 refits, and the
+sign of every top-5 factor is preserved in all refits, so H3 holds. The weakest case is a one-step
+change of general health itself, which changes the top-1 factor in 52\% of neighbours, as expected
+when the dominant feature changes value. % SRC xai/shap_quality.json
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/deletion_curves.pdf}
+\caption{Deletion curves (1,796 patients). Signed SHAP order removes the evidence for the patient's
+side first and overshoots below zero once only opposing features remain.}\label{fig:deletion}
+\end{figure}
+\begin{table}[t]
+\centering\caption{Deletion test: mean over patients. $|\Delta|$ top-5 = change in log-odds after
+removing five features; Flip@$k$ = share of screening decisions that change.}\label{tab:del}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{generated/tab_deletion.tex}
+\end{table}
+\textbf{Faithfulness.} SHAP-ordered deletion beats random order for every one of the 1,796 patients
+(Fig.~\ref{fig:deletion}, Table~\ref{tab:del}; Wilcoxon $p<10^{-300}$). Removing the five factors
+shown to clinicians moves the log-odds by 1.23, 2.7$\times$ the effect of five random features and
+more than the five globally most important features (1.16, $p=3\times10^{-23}$), so the explanation
+is patient-specific and H4 holds. The change correlates with the sum of the removed SHAP values at
+$r$=\FidelityR, but differs from it by a median 0.63 log-odds, because path-dependent SHAP and
+interventional removal treat correlated features differently~\cite{janzing2020feature}.
+
+\subsection{Guideline alignment (RQ3)}
+Of all top-5 factors in the test set, \SupportedShare\% are ADA risk factors with consistent
+direction, \LitShare\% have literature support only, \NotInGuideShare\% are not guideline factors and
+\ContraShare\% contradict the evidence. The single most influential factor is a non-guideline factor
+for \TopOneNotInGuide\% of patients, almost always self-rated general health. The mean alignment
+score is \AlignMean. Contrary to H5, it is \emph{higher} for wrong predictions (\AlignWrong) than
+for correct ones (\AlignCorrect; Mann--Whitney $p<10^{-300}$); as a detector of errors it has
+ROC-AUC \AlignAUC, worse than chance. By outcome, false positives have the highest alignment (0.74)
+and true negatives the lowest (0.66). % SRC xai/kg_metrics.json
+Most errors are false alarms (12,824 of 14,188) in patients who have textbook risk factors (high
+blood pressure, obesity, older age) but no diabetes: the model is wrong \emph{for guideline reasons}.
+Likewise, 97.6\% of correctly and 95.2\% of wrongly predicted patients have at least one flagged factor,
+so the flags do not separate errors either.
+
+\subsection{Verified LLM reports (RQ4)}
+\begin{table}[t]
+\centering\caption{LLM output-format ablation, same 18 cases.}\label{tab:llm}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\input{generated/tab_llm_ablation.tex}
+\end{table}
+The checker caught all six injected error types (H6, first part). With free JSON output (v1) no
+report passed at the first attempt and 56\% passed after one retry; failures were format variants
+(e.g.\ a direction written as a sentence, a feature name with its description) rather than wrong
+content. With the strict schema (v2) all 18 reports passed at the first attempt, with complete
+coverage and claim precision 1.0 (Table~\ref{tab:llm}). v2 also used 42\% fewer prompt and 56\% fewer
+completion tokens and was 2.2$\times$ faster, partly because no retry was needed. v1 and v2 differ in
+both prompt and output format, so the effect cannot be attributed to the schema alone.
+
+\subsection{System cost (RQ5)}
+\begin{table*}[t]
+\centering\caption{Cost of each operation (30 repetitions after warm-up unless $n$ says otherwise).
+CPU/wall $>$1 means several threads were busy.}\label{tab:comp}
+\footnotesize
+\input{generated/tab_components.tex}
+\end{table*}
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{figures/stage_latency.pdf}
+\caption{Per-patient latency by stage with the LLM (mean and 95\% CI, $n$=36, log scale).}\label{fig:latency}
+\end{figure}
+\begin{table}[t]
+\centering\caption{End-to-end latency per patient by stage.}\label{tab:e2e}
+\footnotesize\setlength{\tabcolsep}{2pt}
+\input{generated/tab_end_to_end.tex}\\[2pt]
+{\scriptsize $^\dagger$stage added after this run; \TODO{rerun on the fixed machine.}}
+\end{table}
+\textbf{Interactive workload (W1).} One patient takes \EtoE~s [\EtoELo, \EtoEHi] from record to
+verified report (Fig.~\ref{fig:latency}, Table~\ref{tab:e2e}); the LLM stage accounts for
+\LLMShare\% (H7 holds). Without the LLM the same chain takes \TemplateEtoEms~ms. The LLM stage is
+mostly waiting: its CPU/wall ratio is 0.12. In contrast, SHAP for a single patient burns 7.7 CPU
+seconds per wall second, and so do the two pure-Python stages that follow it (top-5 selection, graph
+check), which do no parallel work themselves. We attribute this to the native (OpenMP) worker
+threads of XGBoost/SHAP spin-waiting after each call: the CPU cost of one interactive request is
+inflated by idle threads, which matters on a shared server. \TODO{confirm with an experiment:
+1 vs 4 vs 8 threads (OMP\_NUM\_THREADS) for the single-patient path.}
+
+\textbf{Batch workload (W2).} Batching amortises per-call overhead (Table~\ref{tab:comp}): XGBoost
+predicts the full test set in 60~ms (1.2~$\mu$s per patient, against 4.3~ms for a single call) and
+SHAP explains it in 14.8~s (0.29~ms per patient, 24$\times$ cheaper than one at a time). Training
+takes 1.6~s for XGBoost and 0.33~s for logistic regression. Peak memory increases stay below
+20~MB for every operation. % SRC model/timings_summary.csv, xai/timings_summary.csv
+
+\textbf{Measurement overhead.} The timing harness resolves \TimerFloorus~$\mu$s. The memory sampler
+slows single-patient operations by 2.6--3.5\% (0.16--0.17~ms, $p<0.05$) and has no measurable effect
+on batch inference (Table~\ref{tab:overhead}); it is therefore disabled for per-patient end-to-end
+runs. In a fresh process the first prediction is 1.32$\times$ and the first SHAP call 1.15$\times$
+slower than later calls, which justifies discarding warm-up runs. % SRC pipeline/overhead.json
+\begin{table}[t]
+\centering\caption{Overhead of the memory sampler (30 interleaved pairs).}\label{tab:overhead}
+\footnotesize\setlength{\tabcolsep}{2pt}
+\input{generated/tab_overhead.tex}
+\end{table}
+
+\subsection{Clinician validation (RQ6)}\label{sec:res-clin}
+\TODO{Member 3. Planned content: number and roles of clinicians; time taken; agreement with the
+model on correct vs error cases (error detection rate on C07, C08, C12); share of explanations
+reported incorrect, with examples; usefulness per case; SCS mean [95\% CI] and per item; Fleiss'
+$\kappa$ (agree, incorrect statement) and Krippendorff's $\alpha$ (usefulness); exploratory Spearman
+correlation of case alignment with usefulness. All computed by
+\texttt{member3\_validation/score\_answers.py}.}
+
+% =====================================================================================
+\section{Discussion}\label{sec:discussion}
+
+\textbf{What the explanations can and cannot tell a clinician.} The explanations are stable and
+faithful \emph{to the model}, so a clinician sees what actually drove the score. Faithfulness does
+not make the reasons medically right: the dominant factor for half of the patients is self-rated
+general health, which predicts well but is not a cause the guideline lists, and the knowledge graph
+flags it. Guideline alignment, in turn, measures clinical plausibility, not correctness; the model is
+most aligned when it raises false alarms. Alignment and flags should therefore be shown as context,
+never as a confidence score.
+
+\textbf{Where the time goes.} Every local stage costs milliseconds; the hosted LLM costs seconds and
+its latency varies with the network and the provider. Optimising the model or explainer would not
+change what the clinician waits for. A strict output schema is the most effective change we measured:
+it removed retries and halved latency. Pre-computing scores and explanations in batch (W2) and calling
+the LLM only when a clinician opens a patient keeps the interactive path at one LLM call.
+
+\subsection{Threats to validity}\label{sec:threats}
+\emph{Internal.} Timings come from one laptop with a background desktop session; the LLM run has
+$n$=36 measurements over 18 cases (2 each) and includes home-network latency. The v1/v2 ablation
+changes prompt and format together. SHAP is path-dependent while the deletion test is
+interventional. \emph{External.} One survey year, self-reported answers, US population; one LLM
+version on one date; the knowledge graph covers 21 features and was built by the authors.
+\emph{Construct.} The label combines diabetes and prediabetes as reported in the survey, not
+laboratory-confirmed; the SCS measures perceived, not actual, causability. \emph{Clinician study.}
+\TODO{number of clinicians, recruitment, consent/ethics status, 18 cases only.}
+
+% =====================================================================================
+\section{Conclusion and Future Work}\label{sec:conclusion}
+We built and measured an explainable diabetes screening pipeline on BRFSS survey data. XGBoost reaches
+ROC-AUC 0.835 and recall 0.81 at a threshold fixed on training data; its SHAP explanations are stable
+and faithful; a knowledge graph shows that three quarters of the shown factors are ADA risk factors
+but that guideline agreement does not reveal model errors; and a deterministic claim checker with a
+strict output schema makes every LLM report verifiable at no retry cost. The LLM dominates latency
+(\LLMShare\% of \EtoE~s), all other stages take milliseconds.
+\TODO{clinician findings in one sentence.}
+The main limitations are self-reported labels from one survey year, timings from one laptop and one
+hosted LLM version, a knowledge graph built by the authors, and a small clinician study.
+Future work: repeat the timing study on dedicated hardware and with a locally hosted LLM; vary thread
+counts for single-patient inference; test the knowledge graph with external clinical reviewers; and
+evaluate with more clinicians and cases.
+
+\section*{Reproducibility}
+Code, the fixed split, all raw measurements and the scripts that produce every table and figure
+are in \TODO{repository URL}. \texttt{./run\_all.sh} reruns all experiments;
+\texttt{python3 paper/build\_assets.py} regenerates the tables and figures.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

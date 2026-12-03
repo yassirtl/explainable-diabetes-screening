@@ -1,0 +1,6 @@
+case_code,ID,n_claims,n_valid_claims,claim_precision,coverage,numbers_ok,passed,errors,attempts,first_attempt_passed,latency_s_total,prompt_tokens_total,completion_tokens_total,model
+N01,124920,5,5,1.0,1.0,True,True,,1,True,11.190184354985831,858,526,gpt-6.1-terra
+N02,168155,5,5,1.0,1.0,True,True,,1,True,7.649255217023892,858,372,gpt-6.1-terra
+N03,100284,5,5,1.0,1.0,True,True,,1,True,9.475316046009539,858,447,gpt-6.1-terra
+N04,9291,5,5,1.0,1.0,True,True,,1,True,8.39405214501312,854,492,gpt-6.1-terra
+N05,122732,5,5,1.0,1.0,True,True,,1,True,6.2076699049794115,903,381,gpt-6.1-terra

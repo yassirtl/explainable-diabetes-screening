@@ -1,0 +1,10 @@
+{
+  "researchers": "TODO: names of the three team members",
+  "institution": "TODO: university / department",
+  "course": "TODO: course name, e.g. Computer Systems Experiments",
+  "contact": "TODO: Member 3's university e-mail",
+  "storage": "TODO: where raw answers are kept, e.g. the university's Google Drive / OneDrive",
+  "withdraw_by": "TODO: last date to withdraw, e.g. the day before analysis starts",
+  "delete_by": "TODO: date raw answers are deleted, e.g. end of the academic year",
+  "ethics": "TODO: e.g. 'This study was reviewed by <committee> (ref. <number>)' or 'Under <institution> rules this anonymous expert survey on public data does not require ethics committee review (confirmed by <supervisor>, <date>)'"
+}

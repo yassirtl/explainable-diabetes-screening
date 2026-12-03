@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diabetes Screening Test Run</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE clinical work: calm, exact, nothing decorative
+   IDEA a printed lab screening report that shows how it was produced, step by step
+   PICTURE the risk path: each answer moving the risk from the average patient to this one, threshold marked
+   COLOUR white paper, ink header band, raise-risk orange, lower-risk blue (validated for colour-blind readers)
+   TYPE Public Sans 800 for titles and figures, Public Sans for text
+   LAYOUT header band with patient picker and pipeline; then answers beside result and risk path; then guideline check, report, run data. Phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e161b);--panel:light-dark(#f4f6f7,#15212a);--ink:light-dark(#14202a,#e6edf1);--mute:light-dark(#56636d,#9aabb6);--line:light-dark(#d9e0e4,#2a3843);--band:light-dark(#0f2a3a,#081117);--bandink:#eef4f7;--up:light-dark(#c2410c,#ea7433);--down:light-dark(#0e7fa6,#2aa6d6);--ok:light-dark(#1d7a46,#4cc488);--warn:light-dark(#9a5b00,#e0a33c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,40px);text-wrap:balance}
+h2{font-size:22px;margin-bottom:12px}
+p{margin:0 0 10px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(22px,3vw,40px) max(5vw,16px)}
+.top{background:var(--band);color:var(--bandink)}
+.top p{color:#b9cad4;max-width:70ch}
+.picker{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.picker button{font:600 15px "Public Sans",sans-serif;min-height:44px;min-width:64px;padding:6px 10px;border-radius:8px;border:1px solid #3c5868;background:transparent;color:var(--bandink);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.picker button small{font-weight:400;font-size:13px;color:#b9cad4}
+.picker button[aria-pressed=true]{background:#eef4f7;color:#0f2a3a;border-color:#eef4f7}
+.picker button[aria-pressed=true] small{color:#3c5868}
+.picker button:focus-visible,a:focus-visible{outline:3px solid #7cc4e4;outline-offset:2px}
+.flagdot{display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid currentColor;margin-right:4px;vertical-align:1px}
+.flagdot.on{background:currentColor}
+.legend{font-size:13px;color:#b9cad4}
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:2px;margin-top:22px;border-radius:8px;overflow:hidden}
+.pipe a{display:block;padding:10px 12px;background:#163747;color:var(--bandink);text-decoration:none}
+.pipe a:hover{background:#1d4558}
+.pipe b{display:block;font-size:14px}
+.pipe span{font-size:13px;color:#b9cad4;white-space:nowrap}
+.pipe a.slow{background:#4a2a1a}
+.main{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.answers{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.answers li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.answers li .v{text-align:right;font-weight:600}
+.answers li.hot{font-weight:600}
+.answers li.cold{color:var(--mute)}
+.tag{font-size:13px;font-weight:600;white-space:nowrap}
+.tag.up{color:var(--up)}.tag.down{color:var(--down)}
+.result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;align-items:end;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.big{font-size:clamp(48px,7vw,72px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.verdict{font-size:20px;font-weight:800}
+.verdict.on{color:var(--up)}
+.gauge{grid-column:1/-1;position:relative;height:14px;background:var(--panel);border-radius:7px;margin-top:10px}
+.gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--ink)}
+.gauge u{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--up)}
+.gscale{grid-column:1/-1;display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.wf{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 5.2em;gap:4px 12px;align-items:center;font-size:14px}
+.wf .lab{line-height:1.25}
+.wf .lab small{display:block;color:var(--mute);font-size:13px}
+.track{position:relative;height:26px}
+.track .seg{position:absolute;top:5px;height:16px;border-radius:3px}
+.track .seg.up{background:var(--up)}.track .seg.down{background:var(--down)}
+.track .seg.end{background:var(--ink)}
+.track .thr{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--up);opacity:.7}
+.wf .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.wf .total{border-top:1px solid var(--line);padding-top:6px}
+.note{font-size:14px;color:var(--mute);margin-top:12px;max-width:72ch}
+.panel{background:var(--panel);border-radius:10px;padding:18px 20px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;white-space:nowrap}
+.badge svg{flex:none}
+.src{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.meter{height:12px;background:var(--panel);border-radius:6px;overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;background:var(--ok)}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.letter{border:1px solid var(--line);border-radius:10px;padding:22px 24px}
+.letter header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px;font-size:14px;color:var(--mute)}
+.letter ul{padding-left:20px;margin:10px 0}
+.letter li{margin-bottom:6px}
+.truth{margin-top:8px;font-weight:600;font-size:15px}
+.truth.miss{color:var(--up)}
+.truth.hit{color:var(--ok)}
+.caveat{font-style:italic;color:var(--mute)}
+.checks{list-style:none;padding:0;margin:0 0 12px}
+.checks li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:15px}
+.checks svg{flex:none;margin-top:3px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;font-size:14px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+footer{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+section+section{border-top:1px solid var(--line)}
+@media(max-width:860px){.main,.two{grid-template-columns:minmax(0,1fr)}.answers{columns:2;column-gap:24px}.answers li{break-inside:avoid}}
+@media(max-width:600px){.answers{columns:1}.wf{grid-template-columns:minmax(0,1fr) 4.6em}.wf .lab{grid-column:1/-1;margin-top:6px}.result{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+@media(prefers-reduced-motion:no-preference){.track .seg,.gauge i{transition:left .35s ease,width .35s ease}}
+</style>
+</head>
+<body>
+<div class="top band"><div class="wrap">
+  <h1>__H1__</h1>
+  <p>__INTRO__</p>
+  <div class="picker" id="picker" role="group" aria-label="Choose a patient"></div>
+  <div class="legend"><span class="flagdot on"></span>flagged for a blood test &nbsp; <span class="flagdot"></span>below the screening threshold</div>
+  <nav class="pipe" id="pipe" aria-label="Pipeline stages and measured time"></nav>
+</div></div>
+
+<section class="band" id="s-risk"><div class="wrap main">
+  <div>
+    <h2>Survey answers</h2>
+    <p class="note" style="margin:0 0 10px">21 self-reported answers, no lab values. The five that drove this estimate are marked.</p>
+    <ul class="answers" id="answers"></ul>
+  </div>
+  <div>
+    <div class="result" id="result"></div>
+    <h2 id="s-why">Why this risk: the five strongest answers</h2>
+    <div class="wf" id="wf"></div>
+    <p class="note">Each bar shows how one answer moves the estimated risk, starting from the model's average patient. Orange raises the risk, blue lowers it; the dashed line is the screening threshold. Values are exact TreeSHAP contributions added in order of size, so the last row equals the model's estimate. They describe what the model used, not causes of disease.</p>
+  </div>
+</div></section>
+
+<section class="band" id="s-kg"><div class="wrap">
+  <h2>Guideline check: do these reasons match the evidence?</h2>
+  <div class="two">
+    <div class="scroll"><table class="stack"><thead><tr><th>Answer</th><th>Effect</th><th>Guideline check</th><th>Evidence</th></tr></thead><tbody id="kg"></tbody></table></div>
+    <div class="panel" id="align"></div>
+  </div>
+</div></section>
+
+<section class="band" id="s-report"><div class="wrap two">
+  <div>
+    <h2>The report a doctor reads</h2>
+    <article class="letter" id="letter"></article>
+  </div>
+  <div>
+    <h2>Automatic claim check</h2>
+    <div class="panel" id="check"></div>
+  </div>
+</div></section>
+
+<section class="band" id="s-run"><div class="wrap two">
+  <div>
+    <h2>Where the time goes</h2>
+    <div class="scroll"><table><thead><tr><th>Stage</th><th class="n">Mean</th><th class="n">95% CI</th></tr></thead><tbody id="stages"></tbody></table></div>
+    <p class="note" id="stagenote"></p>
+  </div>
+  <div>
+    <h2>About the model</h2>
+    <dl class="kv" id="model"></dl>
+    <p class="note">__PRIVACY__</p>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">Research prototype for INF-2204 (UiT). It estimates screening risk and is not a diagnosis; it has not been validated for clinical use. A low estimate does not rule out diabetes in a patient with symptoms.</div></footer>
+
+<script id="d" type="application/json">__DATA__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('d').textContent);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sig = x => 1 / (1 + Math.exp(-x));
+const pct = (p, d = 1) => (100 * p).toFixed(d) + '%';
+const $ = id => document.getElementById(id);
+const VERDICT = {
+  supported: ['ADA risk factor', 'ok'],
+  literature_only: ['Literature support only', 'warn'],
+  not_in_guidelines: ['Not a guideline factor', 'mute'],
+  contradicted: ['Contradicts the evidence', 'up']
+};
+const icon = kind => {
+  const c = `var(--${kind})`;
+  if (kind === 'ok') return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="${c}"/><path d="M4.5 8.2l2.3 2.3 4.7-4.9" stroke="#fff" stroke-width="1.8" fill="none"/></svg>`;
+  if (kind === 'warn') return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="${c}" stroke-width="1.8"/><path d="M8 4.6v4.2M8 10.6v.9" stroke="${c}" stroke-width="1.8"/></svg>`;
+  if (kind === 'up') return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l7 12.5H1z" fill="${c}"/><path d="M8 6v3.6M8 11.2v.9" stroke="#fff" stroke-width="1.6"/></svg>`;
+  return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="${c}" stroke-width="1.8"/><path d="M4.8 8h6.4" stroke="${c}" stroke-width="1.8"/></svg>`;
+};
+const STAGE = [
+  ['load_row', 'Read answers', 's-risk'], ['predict', 'Risk model', 's-risk'], ['shap', 'Explanation (SHAP)', 's-why'],
+  ['top_k', 'Top five', 's-why'], ['kg_check', 'Guideline check', 's-kg'],
+  ['llm_report_and_claim_check', 'LLM report + claim check', 's-report']
+];
+const fmtMs = ms => ms >= 1000 ? (ms / 1000).toFixed(1) + ' s' : ms >= 10 ? ms.toFixed(0) + ' ms' : ms.toFixed(1) + ' ms';
+
+$('picker').innerHTML = D.cases.map(c =>
+  `<button type="button" id="pick-${esc(c.code)}" data-c="${esc(c.code)}" aria-pressed="false"><span><span class="flagdot${c.flagged ? ' on' : ''}"></span>${esc(c.code)}</span><small>${pct(c.prob, 0)}</small></button>`).join('');
+$('pipe').innerHTML = STAGE.map(([k, n, a]) => {
+  const s = D.stages[k];
+  return `<a href="#${a}" class="${s.mean_ms > 1000 ? 'slow' : ''}"><b>${esc(n)}</b><span>${fmtMs(s.mean_ms)}</span></a>`;
+}).join('');
+const e2e = D.stages.end_to_end;
+$('stages').innerHTML = STAGE.map(([k, n]) => {
+  const s = D.stages[k];
+  return `<tr><td>${esc(n)}</td><td class="n">${fmtMs(s.mean_ms)}</td><td class="n">${fmtMs(s.lo_ms)} to ${fmtMs(s.hi_ms)}</td></tr>`;
+}).join('') + `<tr><td><b>End to end</b></td><td class="n"><b>${fmtMs(e2e.mean_ms)}</b></td><td class="n">${fmtMs(e2e.lo_ms)} to ${fmtMs(e2e.hi_ms)}</td></tr>`;
+const llmShare = D.stages.llm_report_and_claim_check.mean_ms / e2e.mean_ms;
+$('stagenote').textContent = `Measured over ${e2e.n} runs (18 patients, 2 each, after a warm-up) on a ${D.run.cpu} laptop, ${D.run.date}. The LLM call is ${pct(llmShare)} of the waiting time; everything else together takes about ${Math.round(e2e.mean_ms - D.stages.llm_report_and_claim_check.mean_ms)} ms.`;
+$('model').innerHTML = [
+  ['Model', 'XGBoost, 178 trees'],
+  ['Test patients', D.model.n_test.toLocaleString('en-US')],
+  ['ROC-AUC', D.model.roc_auc.toFixed(3)],
+  ['Finds (recall)', pct(D.model.recall)],
+  ['A "below threshold" result is right', pct(D.model.npv)],
+  ['Screening threshold', pct(D.threshold)],
+  ['Report writer', D.run.llm]
+].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+
+function show(code) {
+  const c = D.cases.find(x => x.code === code) || D.cases[0];
+  document.querySelectorAll('#picker button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c.code));
+  const topF = new Map(c.top.map(t => [t.f, t]));
+
+  $('answers').innerHTML = c.answers.map(a => {
+    const t = topF.get(a.f);
+    const tag = t ? `<span class="tag ${a.shap > 0 ? 'up' : 'down'}">${a.shap > 0 ? 'raises' : 'lowers'}</span> ` : '';
+    return `<li class="${t ? 'hot' : 'cold'}"><span>${esc(a.name)}</span><span class="v">${tag}${esc(a.value)}</span></li>`;
+  }).join('');
+
+  const thr = D.threshold;
+  $('result').innerHTML = `<div><div class="note" style="margin:0">Case ${esc(c.code)}: estimated risk of diabetes or prediabetes</div><div class="big">${pct(c.prob)}</div></div>
+    <div><div class="verdict${c.flagged ? ' on' : ''}">${c.flagged ? 'Above threshold: offer HbA1c or fasting glucose test' : 'Below threshold: no test suggested by the model'}</div>
+    <div class="note" style="margin:4px 0 0">Threshold ${pct(thr)}, set so the model finds at least 80% of cases.</div>${c.truth == null ? '' : `<div class="truth ${c.truth ? (c.flagged ? 'hit' : 'miss') : ''}">Survey answer: ${c.truth ? 'has diabetes or prediabetes' : 'no diabetes'}${c.truth && !c.flagged ? ' (missed by the model)' : c.truth ? ' (caught)' : ''}</div>`}</div>
+    <div class="gauge" aria-hidden="true"><i style="width:${Math.min(100, c.prob * 100)}%"></i><u style="left:${thr * 100}%"></u></div>
+    <div class="gscale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>`;
+
+  // risk path: average patient -> top five in order of size -> remaining 16 answers -> this patient
+  const rest = c.answers.filter(a => !topF.has(a.f)).reduce((s, a) => s + a.shap, 0);
+  const steps = [...c.top.map(t => ({lab: t.name, sub: t.value, v: t.shap})), {lab: `Other ${c.answers.length - c.top.length} answers`, sub: 'combined', v: rest}];
+  let x = c.base;
+  const pts = [sig(x)];
+  steps.forEach(s => { x += s.v; pts.push(sig(x)); });
+  const xmax = Math.min(1, Math.max(...pts, thr) * 1.25);
+  const pos = p => (100 * p / xmax).toFixed(2) + '%';
+  const thrLine = `<span class="thr" style="left:${pos(thr)}"></span>`;
+  let rows = `<div class="lab">Average patient<small>model starting point</small></div><div class="track">${thrLine}<span class="seg end" style="left:0;width:${pos(pts[0])}"></span></div><div class="num">${pct(pts[0])}</div>`;
+  steps.forEach((s, i) => {
+    const a = pts[i], b = pts[i + 1], lo = Math.min(a, b), d = b - a;
+    rows += `<div class="lab">${esc(s.lab)}<small>${esc(s.sub)}</small></div><div class="track">${thrLine}<span class="seg ${d >= 0 ? 'up' : 'down'}" style="left:${pos(lo)};width:max(3px,${pos(Math.abs(d))})"></span></div><div class="num">${d >= 0 ? '+' : '−'}${(100 * Math.abs(d)).toFixed(1)} pts</div>`;
+  });
+  rows += `<div class="lab total"><b>This patient</b></div><div class="track total">${thrLine}<span class="seg end" style="left:0;width:${pos(c.prob)}"></span></div><div class="num total">${pct(c.prob)}</div>`;
+  $('wf').innerHTML = rows;
+
+  $('kg').innerHTML = c.top.map(t => {
+    const [label, kind] = VERDICT[t.verdict] || [t.verdict, 'mute'];
+    return `<tr><td data-l="Answer"><b>${esc(t.name)}</b><span class="src">${esc(t.value)}</span></td>
+      <td data-l="Effect"><span class="tag ${t.dir === 'increases' ? 'up' : 'down'}">${t.dir === 'increases' ? 'raises risk' : 'lowers risk'}</span></td>
+      <td data-l="Guideline check"><span class="badge">${icon(kind)}${esc(label)}</span></td>
+      <td data-l="Evidence">${esc(t.fact)}${t.source && t.source !== 'none' ? `<span class="src">Source: ${esc(t.source)}</span>` : ''}</td></tr>`;
+  }).join('');
+  $('align').innerHTML = `<h3 style="font-size:18px">Guideline alignment</h3>
+    <div class="big" style="font-size:44px;margin-top:8px">${pct(c.alignment, 0)}</div>
+    <div class="meter" aria-hidden="true"><i style="width:${c.alignment * 100}%"></i></div>
+    <p>of this explanation's weight rests on ADA-recognised risk factors${c.evidence_alignment > c.alignment ? `; ${pct(c.evidence_alignment, 0)} including factors with literature support` : ''}.${c.contradicted_share > 0 ? ` ${pct(c.contradicted_share, 0)} contradicts the evidence.` : ''}</p>
+    <p class="note" style="margin:0">Read this as plausibility, not correctness. Across all ${D.model.n_test.toLocaleString('en-US')} test patients, alignment was slightly higher for the model's wrong predictions than for its right ones.</p>`;
+
+  $('letter').innerHTML = `<header><span><b>Diabetes screening report</b>, case ${esc(c.code)}</span><span>Generated by ${esc(c.check.model)}, checked automatically</span></header>
+    <p>${esc(c.report.summary)}</p><ul>${c.report.claims.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="caveat">${esc(c.report.caveat)}</p>`;
+
+  const k = c.check;
+  const items = [
+    [k.n_valid === k.n_claims, `${k.n_valid} of ${k.n_claims} claims name a top-five answer with the right direction and guideline verdict`],
+    [k.coverage === 1, `All five top answers are covered (${pct(k.coverage, 0)})`],
+    [k.numbers_ok, 'Every percentage matches the model output or the threshold'],
+    [k.passed, 'No diagnosis is stated; only risk']
+  ];
+  $('check').innerHTML = `<ul class="checks">${items.map(([ok, t]) => `<li>${icon(ok ? 'ok' : 'up')}<span>${esc(t)}</span></li>`).join('')}</ul>
+    <p><b>${k.passed ? (k.attempts === 1 ? 'Passed at the first attempt' : `Passed after ${k.attempts} attempts`) : `Failed the check after ${k.attempts} attempts: marked as unverified`}</b></p>
+    ${k.errors.length ? `<p class="note">${k.errors.map(esc).join('; ')}</p>` : ''}
+    <dl class="kv"><dt>LLM time for this report</dt><dd>${k.latency_s.toFixed(1)} s</dd><dt>Tokens in / out</dt><dd>${k.tokens_in} / ${k.tokens_out}</dd></dl>
+    <p class="note">The check runs without any AI: it compares the report with the SHAP values and guideline verdicts above. A report that fails is regenerated once with the list of errors; if it fails again it is marked as failed.</p>`;
+}
+
+$('picker').addEventListener('click', e => {
+  const b = e.target.closest('button[data-c]');
+  if (b) { history.replaceState(null, '', '#' + b.dataset.c); show(b.dataset.c); }
+});
+const fromHash = () => { const h = location.hash.slice(1); return D.cases.some(c => c.code === h) ? h : 'C01'; };
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (D.cases.some(c => c.code === h)) show(h); });
+show(fromHash());
+}
+</script>
+</body>
+</html>

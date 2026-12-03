@@ -1,0 +1,58 @@
+default    CV AUC=0.8296 PR-AUC=0.4327 trees= 178 (21s)
+trial_1    CV AUC=0.8294 PR-AUC=0.4320 trees= 786 (32s)
+trial_2    CV AUC=0.8296 PR-AUC=0.4327 trees= 150 (10s)
+trial_3    CV AUC=0.8301 PR-AUC=0.4339 trees= 389 (19s)
+trial_4    CV AUC=0.8288 PR-AUC=0.4315 trees= 118 (9s)
+trial_5    CV AUC=0.8300 PR-AUC=0.4335 trees= 641 (35s)
+trial_6    CV AUC=0.8301 PR-AUC=0.4341 trees= 424 (37s)
+trial_7    CV AUC=0.8298 PR-AUC=0.4336 trees= 366 (24s)
+trial_8    CV AUC=0.8297 PR-AUC=0.4323 trees= 215 (15s)
+trial_9    CV AUC=0.8295 PR-AUC=0.4326 trees= 147 (10s)
+trial_10   CV AUC=0.8298 PR-AUC=0.4334 trees= 355 (19s)
+trial_11   CV AUC=0.8297 PR-AUC=0.4333 trees= 180 (11s)
+trial_12   CV AUC=0.8296 PR-AUC=0.4325 trees= 123 (9s)
+trial_13   CV AUC=0.8299 PR-AUC=0.4326 trees= 509 (20s)
+trial_14   CV AUC=0.8301 PR-AUC=0.4340 trees= 466 (23s)
+trial_15   CV AUC=0.8300 PR-AUC=0.4333 trees= 317 (15s)
+trial_16   CV AUC=0.8293 PR-AUC=0.4330 trees= 460 (20s)
+trial_17   CV AUC=0.8300 PR-AUC=0.4337 trees= 388 (16s)
+trial_18   CV AUC=0.8300 PR-AUC=0.4333 trees= 479 (21s)
+trial_19   CV AUC=0.8300 PR-AUC=0.4335 trees= 326 (17s)
+trial_20   CV AUC=0.8299 PR-AUC=0.4332 trees= 385 (22s)
+trial_21   CV AUC=0.8292 PR-AUC=0.4309 trees=  87 (7s)
+trial_22   CV AUC=0.8300 PR-AUC=0.4337 trees= 473 (19s)
+trial_23   CV AUC=0.8300 PR-AUC=0.4332 trees= 880 (34s)
+trial_24   CV AUC=0.8295 PR-AUC=0.4331 trees= 126 (9s)
+trial_25   CV AUC=0.8300 PR-AUC=0.4336 trees= 861 (30s)
+trial_26   CV AUC=0.8300 PR-AUC=0.4337 trees= 884 (40s)
+trial_27   CV AUC=0.8301 PR-AUC=0.4335 trees= 550 (41s)
+trial_28   CV AUC=0.8290 PR-AUC=0.4319 trees= 240 (15s)
+trial_29   CV AUC=0.8296 PR-AUC=0.4321 trees= 887 (28s)
+trial_30   CV AUC=0.8300 PR-AUC=0.4342 trees= 422 (21s)
+{
+  "n_trials": 30,
+  "selection": "max pooled 5-fold OOF ROC-AUC on train",
+  "default_cv_roc_auc": 0.8296050754677811,
+  "default_cv_pr_auc": 0.43265518398997355,
+  "best_config": "trial_27",
+  "best_cv_roc_auc": 0.8301356588497311,
+  "best_cv_pr_auc": 0.4335268088230861,
+  "gain_cv_roc_auc": 0.0005305833819500005,
+  "gain_cv_pr_auc": 0.0008716248331125387,
+  "best_params": {
+    "max_depth": 4,
+    "learning_rate": 0.031942789406006034,
+    "min_child_weight": 7.500092386483864,
+    "subsample": 0.7023860362270411,
+    "colsample_bytree": 0.9680217850244817,
+    "reg_lambda": 0.23920349772183014,
+    "gamma": 0.08982123878465798
+  },
+  "best_n_trees": 550,
+  "best_test_roc_auc_sensitivity": 0.8350887233235478,
+  "best_test_pr_auc_sensitivity": 0.44468510243627507,
+  "cv_roc_auc_range_all_trials": [
+    0.8287593910562748,
+    0.8301356588497311
+  ]
+}

@@ -1,0 +1,17 @@
+\begin{tabular}{lrrr}
+\toprule
+Stage & LLM run, ms [95\% CI] & CPU/wall & Template run, ms [95\% CI] \\
+\midrule
+Load record & 1.31 [1.26, 1.36] & 1.00 & 1.03 [1.01, 1.04] \\
+Predict (XGBoost) & 5.31 [4.84, 5.79] & 1.52 & 5.04 [5.00, 5.08] \\
+SHAP (TreeSHAP) & 7.51 [7.39, 7.63] & 7.68 & 7.23 [7.18, 7.28] \\
+Select top-5 & 1.23 [1.16, 1.29] & 7.41 & 1.22 [1.20, 1.23] \\
+KG check & 1.77 [1.63, 1.91] & 7.36 & 1.78 [1.76, 1.80] \\
+KG alignment score & not run$^\dagger$ & -- & 0.88 [0.87, 0.89] \\
+LLM report + claim check & 11118.05 [10500.25, 11735.85] & 0.12 & 0.16 [0.16, 0.16] \\
+\midrule
+End to end & 11136.93 [10518.96, 11754.89] & 0.13 & 19.19 [18.95, 19.43] \\
+\midrule
+Measurements $n$ & 36 & & 540 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,26 @@
+{
+  "reload_max_abs_prob_diff": 0.0,
+  "shap_additivity_max_abs_err_logodds": 4.291534423828125e-06,
+  "shap_space": "log-odds (raw margin); probability = sigmoid(sum(SHAP) + base_value)",
+  "shap_method": "XGBoost native TreeSHAP (= shap.TreeExplainer default feature_perturbation='tree_path_dependent', no background data)",
+  "passed": true,
+  "refit_determinism_max_abs_prob_diff": 0.0,
+  "n_trees": 178,
+  "cv_best_iterations": [
+    165,
+    147,
+    217,
+    151,
+    212
+  ],
+  "threshold_rule": "max F1 on 5-fold OOF train predictions",
+  "data_report": {
+    "n_rows": 253680,
+    "n_train": 202944,
+    "n_test": 50736,
+    "test_fraction": 0.2,
+    "pos_rate_all": 0.1393,
+    "pos_rate_train": 0.1393,
+    "pos_rate_test": 0.1393
+  }
+}
