@@ -100,7 +100,36 @@ def env_info(**extra):
             "processor": platform.processor() or platform.machine(),
             "cpu_count_logical": os.cpu_count(),
             "cpu_count_physical": psutil.cpu_count(logical=False),
-            "ram_gb": round(psutil.virtual_memory().total / 2**30, 1), **versions, **extra}
+            "ram_gb": round(psutil.virtual_memory().total / 2**30, 1), **versions,
+            **system_state(), **extra}
+
+
+def system_state():
+    """Run context that can confound timings (course: control the system state, version
+    everything): code commit, start time, background load, CPU clock, power source, thread
+    settings. Every field is best effort: a missing value is recorded as None."""
+    import subprocess
+    from datetime import datetime
+
+    def safe(f):
+        try:
+            return f()
+        except Exception:
+            return None
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    git = lambda *a: subprocess.run(["git", "-C", root, *a], capture_output=True, text=True,
+                                    timeout=5).stdout.strip() or None
+    battery = safe(psutil.sensors_battery)
+    freq = safe(psutil.cpu_freq)
+    return {
+        "started_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "git_commit": safe(lambda: git("rev-parse", "--short", "HEAD")),
+        "git_dirty": safe(lambda: bool(git("status", "--porcelain", "--untracked-files=no"))),
+        "load_avg_1_5_15": safe(lambda: [round(x, 2) for x in os.getloadavg()]),
+        "cpu_freq_mhz": round(freq.current) if freq else None,
+        "on_mains_power": battery.power_plugged if battery else None,
+        "OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS"),
+    }
 
 
 def write_json(path, obj):

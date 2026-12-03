@@ -326,10 +326,38 @@ the first-attempt pass rate.
 on error cases than on correct cases.}
 \end{itemize}
 
-\subsection{Factors, levels and experiments}
-Table~\ref{tab:factors} lists the experiments. Each varies one or two factors and keeps everything
-else fixed; we did not run a full factorial design, because most factors belong to different stages
-and do not interact by construction.
+\subsection{Variables and design}
+Each experiment (Table~\ref{tab:factors}) has \emph{independent variables} (factors and their
+levels), \emph{dependent variables} (the responses we measure) and \emph{control variables}, which
+are held constant in every experiment (Table~\ref{tab:control}). We use a one-factor-at-a-time
+design: each experiment varies one or two factors and keeps everything else fixed. A full factorial
+design is not needed because most factors belong to different stages and do not interact by
+construction. The one interaction we cannot separate, prompt $\times$ output format in E6, is a
+known confounder and is reported as such.
+
+\begin{table}[t]
+\centering\caption{Control variables, held constant in every experiment, and the confounders
+they remove. The last three rows are not controlled on the draft machine.}\label{tab:control}
+\setlength{\tabcolsep}{2pt}\footnotesize
+\begin{tabular}{p{2.0cm}p{2.9cm}p{2.9cm}}
+\toprule
+Control variable & Held at & Confounder removed \\ \midrule
+Data split & stratified 80/20, seed 42, stored & split luck, test leakage \\
+Model, threshold & one saved model, 0.135 & model drift between experiments \\
+Seeds & 42 (refits 43--47) & sampling noise \\
+Software & versions of Table~\ref{tab:setup}, logged per run & library changes \\
+Case order, warm-up & fixed order, 1 warm-up per case & first-call cost (E9) \\
+Memory sampler & off for per-patient timing & instrumentation overhead (E9) \\
+LLM & one model, prompt v2, schema, one day & provider or prompt changes \\ \midrule
+Background load & not controlled (laptop) & noise in all timings \\
+CPU clock, heat & not controlled & slower later repetitions \\
+Network, provider load & not controlled; logged date & LLM latency \\
+\bottomrule
+\end{tabular}
+\end{table}
+We reduce the effect of the uncontrolled rows by repetition with confidence intervals, interleaved
+A/B pairs (E9) and per-case warm-up; the fixed-machine rerun removes background load and fixes the
+CPU clock.
 
 \begin{table}[t]
 \centering\caption{Experiments, factors and levels.}\label{tab:factors}
@@ -368,6 +396,15 @@ threshold is the lowest score that keeps out-of-fold training recall at 0.80 (0.
 A 30-trial random search raised CV ROC-AUC by only 0.0005 (0.8296 $\rightarrow$ 0.8301), so we kept
 the default configuration. % SRC model/tuning_summary.json
 
+\subsection{Workloads}
+Both workloads of Section~\ref{sec:system} replay \emph{real} records: W2 runs all 50,736 recorded
+test respondents and W1 replays the 18 study cases one at a time, so data distributions and
+value combinations are those of the survey~\cite{ferrari1972workload}. We add \emph{synthetic}
+workloads only where an experiment needs control: one-step input changes (E3), feature deletion with
+background rows (E4), reports with injected errors (E6) and the template provider, a deterministic
+stand-in for the LLM with the same output (E8). No record of clinic arrivals exists for this system,
+so we measure the service time of one request and not queueing or concurrency.
+
 \subsection{Explanations}
 SHAP values are computed exactly with TreeSHAP (path-dependent, log-odds) on the final
 model~\cite{lundberg2020trees}; base value plus the sum of SHAP values reproduces the model's log-odds
@@ -397,8 +434,30 @@ Every timed operation runs once as warm-up and then 30 times (unless stated); we
 pre-call level, sampled every 2~ms by a background thread. End-to-end runs process the 18 study cases in a fixed
 order; each case runs once untimed as warm-up (for the LLM run this is one extra API call per case)
 and is then repeated. Single-patient operations and end-to-end runs are timed without the memory
-sampler (Section~\ref{sec:results}, overhead). The environment (Table~\ref{tab:setup}) is logged
-with every run. \TODO{rerun all timing experiments on the agreed fixed machine with nothing else
+sampler (Section~\ref{sec:results}, overhead): we sample memory only around batch operations
+(focused sampling) and keep the 2~ms rate, which E9 shows costs about 3\% on millisecond operations.
+Every repetition is stored as a raw observation (one row per run in \texttt{timings.csv}); metrics
+(means, intervals, CPU/wall ratio, per-patient cost) are derived from them by scripts.
+Table~\ref{tab:instr} lists what is measured and how.
+
+\begin{table}[t]
+\centering\caption{Instrumentation: type of measurement and paradigm.}\label{tab:instr}
+\setlength{\tabcolsep}{2pt}\footnotesize
+\begin{tabular}{p{1.6cm}p{1.9cm}p{2.0cm}p{2.3cm}}
+\toprule
+Quantity & Type & Paradigm & Tool, setting \\ \midrule
+Wall time & interval, aggregated & probe around each stage & \texttt{perf\_counter}, floor 0.18~$\mu$s \\
+CPU time & counter, read before/after & passive (OS) & \texttt{process\_time} \\
+Memory & time series $\rightarrow$ peak & passive, sampled & \texttt{psutil} RSS, 2~ms thread \\
+LLM latency, tokens & interval, counter & black box (inputs, outputs only) & API response \\
+Quality metrics & aggregate & offline analysis & scikit-learn, SciPy \\
+\bottomrule
+\end{tabular}
+\end{table} The environment (Table~\ref{tab:setup}) is logged with every run in an \texttt{env.json}
+next to the outputs: hardware, OS, Python and library versions, seeds and settings. For the
+fixed-machine rerun it also records the code commit, start time, load average, CPU clock, power
+source and thread settings; temperature is not recorded. Exact package versions are pinned in
+\texttt{requirements-lock.txt}. \TODO{rerun all timing experiments on the agreed fixed machine with nothing else
 running, power adapter connected; update Table~\ref{tab:setup}.}
 
 \begin{table}[t]
@@ -413,6 +472,7 @@ Software & Python 3.14.0, XGBoost 3.4.1, SHAP 0.54.1, scikit-learn 1.9.1,\\
 Threads & XGBoost training 4; inference library default \\
 LLM & OpenAI \texttt{gpt-6.1-terra}, accessed 2026-12-02 over home broadband \\
 Seeds & 42 for split, models, sampling, LLM request \\
+Code & public repository (Reproducibility), commit logged per run \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -430,6 +490,19 @@ claim check, attempts, coverage of the top-5, claim precision (share of claims t
 latency. \emph{Cost}: wall time, process CPU time, CPU/wall ratio, peak resident memory above the
 pre-call level. \emph{Clinicians}: agreement with the model, share of explanations reported as
 containing an incorrect statement, usefulness (1--5), SCS score (0--1).
+
+\subsection{Repeatability and reproducibility}
+\emph{Repeatability} (same team, same set-up, same results) is checked where results could vary:
+SHAP gives identical values when run twice; detection results hold over 11 trained models
+(Section~\ref{sec:res-detect}); every timing is a mean over at least 30 repetitions with its
+interval; and the strict-schema LLM, which is not deterministic, passed the claim check at the first
+attempt in all 59 calls we made: 18 in E6, 36 in E8, and 5 for new test patients on the following
+day. Its latency was not repeatable across days (mean 11.3~s for the 18 study cases, 8.6~s for the
+five new patients), so LLM timings are reported with their date.
+% SRC llm/llm_metrics.json, pipeline/openai/llm_calls.csv, new_cases/llm/llm_metrics.json
+\emph{Reproducibility} (another team, another context) rests on the public repository: code, the
+fixed split, raw measurements, pinned versions, and scripts that rerun every experiment and redraw
+every table and figure with one command each. We do not provide a container image.
 
 \subsection{Statistical methodology}
 Classification metrics carry 95\% percentile-bootstrap intervals (1000 resamples of test patients).

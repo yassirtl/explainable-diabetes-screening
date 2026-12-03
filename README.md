@@ -14,7 +14,7 @@ Everything for the paper is in this folder. The data is BRFSS 2015 (`diabetes_da
 ## Run
 
 ```bash
-pip3 install -r member2_model/requirements.txt shap networkx openai   # macOS also: brew install libomp
+pip3 install -r requirements-lock.txt      # exact versions used in the paper; macOS also: brew install libomp
 ./run_all.sh                                           # offline: template reports, no API key
 PROVIDER=openai ./run_all.sh      # real LLM; put OPENAI_API_KEY and OPENAI_MODEL in .env (never share it)
 ```
